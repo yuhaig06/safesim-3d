@@ -52,26 +52,29 @@ function RoadSign({ position, rotationY = 0, text, background, color, width = 5.
       </mesh>
       <mesh>
         <planeGeometry args={[width, height]} />
-        <meshBasicMaterial map={texture} transparent side={THREE.DoubleSide} />
+        <meshBasicMaterial map={texture} transparent side={THREE.FrontSide} />
+      </mesh>
+      <mesh position={[0, 0, -0.02]} rotation={[0, Math.PI, 0]}>
+        <planeGeometry args={[width, height]} />
+        <meshBasicMaterial map={texture} transparent side={THREE.FrontSide} />
       </mesh>
     </group>
   )
 }
 
 function StopLines() {
-  const nsLines = [-3.4, 3.4]
-  const ewLines = [-3.2, 3.2]
+  const laneXs = [-4.5, -2.5, 2.5, 4.5]
   return (
     <group>
-      {nsLines.flatMap((x) => [-7.4, 7.4].map((z) => (
+      {laneXs.flatMap((x) => [-7.4, 7.4].map((z) => (
         <mesh key={`ns-${x}-${z}`} position={[x, 0.045, z]} receiveShadow>
-          <boxGeometry args={[2.4, 0.02, 0.55]} />
+          <boxGeometry args={[1.9, 0.02, 0.55]} />
           <meshStandardMaterial color="#f8fafc" roughness={0.8} />
         </mesh>
       )))}
-      {ewLines.flatMap((z) => [-7.4, 7.4].map((x) => (
+      {laneXs.flatMap((z) => [-7.4, 7.4].map((x) => (
         <mesh key={`ew-${x}-${z}`} position={[x, 0.055, z]} receiveShadow>
-          <boxGeometry args={[0.55, 0.02, 2.4]} />
+          <boxGeometry args={[0.55, 0.02, 1.9]} />
           <meshStandardMaterial color="#f8fafc" roughness={0.8} />
         </mesh>
       )))}
@@ -119,7 +122,7 @@ function MedianStrip({ range, night }: { range: number; night: boolean }) {
   const trees = useMemo(() => {
     const items: { x: number; s: number }[] = []
     for (let x = -range + 9; x <= range - 9; x += 18) {
-      const nearCross = [75, -75, 150, -150].some((cx) => Math.abs(x - cx) < 8)
+      const nearCross = Math.abs(x) < 14 || [75, -75, 150, -150].some((cx) => Math.abs(x - cx) < 8)
       if (!nearCross) items.push({ x, s: 0.8 + hash01(Math.round(x * 10)) * 0.5 })
     }
     return items
@@ -163,15 +166,20 @@ function MedianStrip({ range, night }: { range: number; night: boolean }) {
 const CROSS_STREET_X = [-150, -75, 75, 150]
 
 function CrossStreets() {
+  const dashes = useMemo(() => {
+    const items = []
+    for (let z = -26; z <= 26; z += 4) items.push(z)
+    return items
+  }, [])
   return (
     <group>
       {CROSS_STREET_X.map((x) => (
         <group key={x}>
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.012, 0]} receiveShadow>
-            <planeGeometry args={[10, 48]} />
+            <planeGeometry args={[10, 60]} />
             <meshStandardMaterial color="#1e293b" roughness={0.95} />
           </mesh>
-          {[-4, 0, 4].map((z) => (
+          {dashes.map((z) => (
             <mesh key={z} position={[x, 0.02, z]}>
               <boxGeometry args={[0.22, 0.02, 2.4]} />
               <meshStandardMaterial color="#f8fafc" roughness={0.7} />
@@ -222,7 +230,9 @@ function CityBlocks({ night }: { night: boolean }) {
       push(13.5 + hash01(i + 280) * 5, jz + (hash01(i + 320) - 0.5) * 5, i + 1300)
       i += 1
     }
-    return items.slice(0, 130)
+    return items
+      .filter((spot) => !(Math.abs(spot.z) < 30 && CROSS_STREET_X.some((cx) => Math.abs(spot.x - cx) < 9)))
+      .slice(0, 130)
   }, [])
   useLayoutEffect(() => {
     const mesh = meshRef.current
@@ -529,8 +539,8 @@ export function Environment({ night = false, wet = false, decor = 'school' }: { 
         <planeGeometry args={[1.8, 170]} />
         <meshStandardMaterial color="#cbd5e1" roughness={0.9} />
       </mesh>
-      <LaneMarks axis="x" offsets={[-4.4, 4.4]} range={196} />
-      <LaneMarks axis="z" offsets={[0]} range={80} />
+      <LaneMarks axis="x" offsets={[-5.75, -3.55, 3.55, 5.75]} range={196} />
+      <LaneMarks axis="z" offsets={[-5.75, -3.55, 0, 3.55, 5.75]} range={80} />
       <MedianStrip range={196} night={night} />
       <CrossStreets />
       <Crosswalk />

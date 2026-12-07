@@ -50,7 +50,11 @@ function Sign({ position, rotationY = 0, text, background, color, width = 5, hei
       </mesh>
       <mesh>
         <planeGeometry args={[width, height]} />
-        <meshBasicMaterial map={texture} transparent side={THREE.DoubleSide} />
+        <meshBasicMaterial map={texture} transparent side={THREE.FrontSide} />
+      </mesh>
+      <mesh position={[0, 0, -0.02]} rotation={[0, Math.PI, 0]}>
+        <planeGeometry args={[width, height]} />
+        <meshBasicMaterial map={texture} transparent side={THREE.FrontSide} />
       </mesh>
     </group>
   )

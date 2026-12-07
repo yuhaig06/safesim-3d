@@ -323,15 +323,16 @@ function SimulationRunner({
       hudTimer.current = 0
       const cycle = getCurrentCycle(sim.time, sim.map)
       const colors = getLightColors(cycle, sim.map)
-      const relevant = sim.role === 'pedestrian' ? colors.ew : colors.ns
-      const safe = sim.role === 'pedestrian' ? relevant === 'red' : relevant === 'green'
       const p = sim.player
+      const onEwRoad = sim.role !== 'pedestrian' && Math.abs(p.z) < 7 && Math.abs(p.x) > 7.5
+      const relevant = sim.role === 'pedestrian' || onEwRoad ? colors.ew : colors.ns
+      const safe = sim.role === 'pedestrian' ? relevant === 'red' : relevant === 'green'
       const speedKmh = Math.abs(p.speed) * 3.6
       const schoolZone = sim.role === 'pedestrian' ? p.z < -4.5 : p.z < -8 && p.z > -18
       onHud({
         speedKmh,
         light: safe ? 'green' : relevant === 'yellow' ? 'yellow' : 'red',
-        lightLabel: sim.role === 'pedestrian' ? 'Tín hiệu xe trên đường' : 'Tín hiệu trục Bắc–Nam',
+        lightLabel: sim.role === 'pedestrian' ? 'Tín hiệu xe trên đường' : onEwRoad ? 'Tín hiệu trục Đông–Tây' : 'Tín hiệu trục Bắc–Nam',
         distanceMeters: sim.stats.distanceMeters,
         signal: inputsRef.current.leftSignal ? 'left' : inputsRef.current.rightSignal ? 'right' : 'none',
         inSchoolZone: schoolZone,
