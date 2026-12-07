@@ -112,8 +112,9 @@ function PlayerView({ simRef, inputsRef, role, showBlindSpots, night, highBeam }
   )
 }
 
-function AiVehicleView({ vehicle, showBlindSpots, night }: { vehicle: AiVehicle; showBlindSpots: boolean; night: boolean }) {
+function AiVehicleView({ vehicle, simRef, showBlindSpots, night }: { vehicle: AiVehicle; simRef: RefObject<SimState | null>; showBlindSpots: boolean; night: boolean }) {
   const group = useRef<THREE.Group>(null)
+  const blindRef = useRef<THREE.Group>(null)
   const motionRef = useRef<MotionRef>({ speed: vehicle.maxSpeed, steer: 0 })
   useFrame(() => {
     const node = group.current
@@ -122,6 +123,11 @@ function AiVehicleView({ vehicle, showBlindSpots, night }: { vehicle: AiVehicle;
     node.position.set(pose.x, 0, pose.z)
     node.rotation.y = -pose.heading
     motionRef.current.speed = vehicle.speed
+    const sim = simRef.current
+    if (blindRef.current && sim) {
+      const p = sim.player
+      blindRef.current.visible = Math.hypot(p.x - pose.x, p.z - pose.z) < 55
+    }
   })
   const heavy = vehicle.type === 'truck' || vehicle.type === 'bus'
   const pullingIn = vehicle.stopWindow !== null && vehicle.offset > vehicle.homeOffset + 0.5
@@ -138,8 +144,10 @@ function AiVehicleView({ vehicle, showBlindSpots, night }: { vehicle: AiVehicle;
         motionRef={motionRef}
         lightsOn={night || vehicle.type === 'ambulance'}
       />
-      {heavy && <BlindSpots length={vehicle.length} width={vehicle.width} visible={showBlindSpots} />}
-      {vehicle.type === 'car' && <PillarBlindSpots length={vehicle.length} width={vehicle.width} visible={showBlindSpots} />}
+      <group ref={blindRef}>
+        {heavy && <BlindSpots length={vehicle.length} width={vehicle.width} visible={showBlindSpots} />}
+        {vehicle.type === 'car' && <PillarBlindSpots length={vehicle.length} width={vehicle.width} visible={showBlindSpots} />}
+      </group>
     </group>
   )
 }
@@ -356,9 +364,9 @@ function LightsBridge({ simRef, onTiming }: { simRef: RefObject<SimState | null>
 }
 
 const weatherLook: Record<WeatherMode, { bg: string; fog: string; fogNear: number; fogFar: number; ambient: number; sun: number; sunColor: string }> = {
-  sunny: { bg: '#bfdbfe', fog: '#bfdbfe', fogNear: 45, fogFar: 120, ambient: 0.55, sun: 1.15, sunColor: '#fff7e0' },
-  rain: { bg: '#5b6b7f', fog: '#5b6b7f', fogNear: 30, fogFar: 95, ambient: 0.42, sun: 0.7, sunColor: '#dbeafe' },
-  night: { bg: '#0b1020', fog: '#0b1020', fogNear: 35, fogFar: 105, ambient: 0.2, sun: 0.22, sunColor: '#93c5fd' },
+  sunny: { bg: '#bfdbfe', fog: '#bfdbfe', fogNear: 42, fogFar: 115, ambient: 0.55, sun: 1.15, sunColor: '#fff7e0' },
+  rain: { bg: '#5b6b7f', fog: '#5b6b7f', fogNear: 30, fogFar: 88, ambient: 0.42, sun: 0.7, sunColor: '#dbeafe' },
+  night: { bg: '#0b1020', fog: '#0b1020', fogNear: 34, fogFar: 98, ambient: 0.2, sun: 0.22, sunColor: '#93c5fd' },
 }
 
 function FpsGovernor({ onQuality }: { onQuality: (quality: 'high' | 'low') => void }) {
@@ -411,7 +419,7 @@ export function SafeSimScene({ profile, inputsRef, skidMarks, paused, showBlindS
   const orbitCenter = replayStage === 'frozen' && replay ? { x: replay.final.px, z: replay.final.pz } : null
 
   return (
-    <Canvas shadows dpr={quality === 'low' ? 1 : [1, 2]} camera={{ position: [0, 7, 22], fov: 55, near: 0.1, far: 180 }} gl={{ antialias: true }}>
+    <Canvas shadows dpr={quality === 'low' ? 1 : [1, 2]} camera={{ position: [0, 7, 22], fov: 55, near: 0.1, far: 320 }} gl={{ antialias: true }}>
       <color attach="background" args={[look.bg]} />
       <fog attach="fog" args={[look.fog, fogNear, fogFar]} />
       <ambientLight intensity={look.ambient} />
@@ -432,7 +440,7 @@ export function SafeSimScene({ profile, inputsRef, skidMarks, paused, showBlindS
       <DynamicSkid simRef={simRef} inputsRef={inputsRef} role={profile.role} />
       <SkidMarkLayer marks={skidMarks} />
       {sim.ai.map((vehicle) => (
-        <AiVehicleView key={vehicle.id} vehicle={vehicle} showBlindSpots={showBlindSpots} night={night} />
+        <AiVehicleView key={vehicle.id} vehicle={vehicle} simRef={simRef} showBlindSpots={showBlindSpots} night={night} />
       ))}
       {weather === 'rain' && <Rain simRef={simRef} count={quality === 'low' ? 240 : 650} />}
       {replay && <ReplayDriver simRef={simRef} replay={replay} skipToken={skipToken} onFrozen={onReplayFrozen} />}

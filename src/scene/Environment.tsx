@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { Sky } from '@react-three/drei'
 import { MapDecor } from './MapDecor'
@@ -79,23 +79,226 @@ function StopLines() {
   )
 }
 
-function LaneMarks({ axis }: { axis: 'x' | 'z' }) {
-  const marks = useMemo(() => {
-    const items = []
-    for (let i = -36; i <= 36; i += 4) {
-      if (axis === 'x') items.push({ key: i, position: [i, 0.035, 0] as [number, number, number], size: [2, 0.02, 0.22] as [number, number, number] })
-      else items.push({ key: i, position: [0, 0.04, i] as [number, number, number], size: [0.22, 0.02, 2] as [number, number, number] })
+const dummyObject = new THREE.Object3D()
+
+function hash01(index: number) {
+  const x = Math.sin(index * 127.1 + 311.7) * 43758.5453
+  return x - Math.floor(x)
+}
+
+function LaneMarks({ axis, offsets, range }: { axis: 'x' | 'z'; offsets: readonly number[]; range: number }) {
+  const meshRef = useRef<THREE.InstancedMesh>(null)
+  const positions = useMemo(() => {
+    const items: [number, number, number][] = []
+    for (let i = -range; i <= range; i += 4) {
+      for (const offset of offsets) items.push(axis === 'x' ? [i, 0.035, offset] : [offset, 0.04, i])
     }
     return items
-  }, [axis])
+  }, [axis, offsets, range])
+  useLayoutEffect(() => {
+    const mesh = meshRef.current
+    if (!mesh) return
+    positions.forEach((pos, index) => {
+      dummyObject.position.set(pos[0], pos[1], pos[2])
+      dummyObject.updateMatrix()
+      mesh.setMatrixAt(index, dummyObject.matrix)
+    })
+    mesh.instanceMatrix.needsUpdate = true
+  }, [positions])
+  return (
+    <instancedMesh ref={meshRef} args={[undefined, undefined, positions.length]} frustumCulled={false}>
+      <boxGeometry args={axis === 'x' ? [2, 0.02, 0.22] : [0.22, 0.02, 2]} />
+      <meshStandardMaterial color="#f8fafc" roughness={0.7} />
+    </instancedMesh>
+  )
+}
+
+function MedianStrip({ range, night }: { range: number; night: boolean }) {
+  const trunkRef = useRef<THREE.InstancedMesh>(null)
+  const leafRef = useRef<THREE.InstancedMesh>(null)
+  const trees = useMemo(() => {
+    const items: { x: number; s: number }[] = []
+    for (let x = -range + 9; x <= range - 9; x += 18) {
+      const nearCross = [75, -75, 150, -150].some((cx) => Math.abs(x - cx) < 8)
+      if (!nearCross) items.push({ x, s: 0.8 + hash01(Math.round(x * 10)) * 0.5 })
+    }
+    return items
+  }, [range])
+  useLayoutEffect(() => {
+    const trunk = trunkRef.current
+    const leaf = leafRef.current
+    if (!trunk || !leaf) return
+    trees.forEach((tree, index) => {
+      dummyObject.position.set(tree.x, 0.55 * tree.s, 0)
+      dummyObject.scale.setScalar(tree.s)
+      dummyObject.rotation.set(0, 0, 0)
+      dummyObject.updateMatrix()
+      trunk.setMatrixAt(index, dummyObject.matrix)
+      dummyObject.position.set(tree.x, 2.1 * tree.s, 0)
+      dummyObject.updateMatrix()
+      leaf.setMatrixAt(index, dummyObject.matrix)
+    })
+    trunk.instanceMatrix.needsUpdate = true
+    leaf.instanceMatrix.needsUpdate = true
+    dummyObject.scale.setScalar(1)
+  }, [trees])
   return (
     <group>
-      {marks.map((mark) => (
-        <mesh key={mark.key} position={mark.position} receiveShadow>
-          <boxGeometry args={mark.size} />
-          <meshStandardMaterial color="#f8fafc" roughness={0.7} />
-        </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.024, 0]} receiveShadow>
+        <planeGeometry args={[range * 2 + 8, 1.7]} />
+        <meshStandardMaterial color={night ? '#14532d' : '#4ade80'} roughness={1} />
+      </mesh>
+      <instancedMesh ref={trunkRef} args={[undefined, undefined, trees.length]} frustumCulled={false}>
+        <cylinderGeometry args={[0.14, 0.2, 1.1, 8]} />
+        <meshStandardMaterial color="#92400e" roughness={0.9} />
+      </instancedMesh>
+      <instancedMesh ref={leafRef} args={[undefined, undefined, trees.length]} frustumCulled={false}>
+        <icosahedronGeometry args={[1, 1]} />
+        <meshStandardMaterial color={night ? '#166534' : '#22c55e'} roughness={0.9} flatShading />
+      </instancedMesh>
+    </group>
+  )
+}
+
+const CROSS_STREET_X = [-150, -75, 75, 150]
+
+function CrossStreets() {
+  return (
+    <group>
+      {CROSS_STREET_X.map((x) => (
+        <group key={x}>
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.012, 0]} receiveShadow>
+            <planeGeometry args={[10, 48]} />
+            <meshStandardMaterial color="#1e293b" roughness={0.95} />
+          </mesh>
+          {[-4, 0, 4].map((z) => (
+            <mesh key={z} position={[x, 0.02, z]}>
+              <boxGeometry args={[0.22, 0.02, 2.4]} />
+              <meshStandardMaterial color="#f8fafc" roughness={0.7} />
+            </mesh>
+          ))}
+          {[-4, -2, 0, 2, 4].map((z) => (
+            <mesh key={`cw-${z}`} position={[x, 0.05, z]} receiveShadow>
+              <boxGeometry args={[3.8, 0.02, 0.85]} />
+              <meshStandardMaterial color="#f8fafc" roughness={0.75} />
+            </mesh>
+          ))}
+        </group>
       ))}
+    </group>
+  )
+}
+
+const CITY_TINTS = ['#94a3b8', '#7d8ca3', '#a8b8c8', '#64748b', '#8ea3b8', '#5b6b80', '#9fb0c3']
+
+function CityBlocks({ night }: { night: boolean }) {
+  const meshRef = useRef<THREE.InstancedMesh>(null)
+  const texture = useFacadeTexture('#cbd5e1')
+  const spots = useMemo(() => {
+    const items: { x: number; z: number; w: number; d: number; h: number; ry: number; tint: string }[] = []
+    const push = (x: number, z: number, i: number) => {
+      items.push({
+        x,
+        z,
+        w: 8 + hash01(i * 3 + 1) * 5,
+        d: 8 + hash01(i * 3 + 2) * 5,
+        h: 7 + hash01(i * 3 + 3) * 11,
+        ry: hash01(i * 7 + 5) > 0.5 ? Math.PI / 2 : 0,
+        tint: CITY_TINTS[Math.floor(hash01(i * 11 + 7) * CITY_TINTS.length)],
+      })
+    }
+    let i = 0
+    for (let x = -192; x <= 192; x += 16) {
+      if (Math.abs(x) < 24) continue
+      const jx = x + (hash01(i) - 0.5) * 5
+      push(jx, -(14.5 + hash01(i + 40) * 6), i)
+      push(jx + (hash01(i + 80) - 0.5) * 5, 14.5 + hash01(i + 120) * 6, i + 500)
+      i += 1
+    }
+    for (let z = -76; z <= 76; z += 16) {
+      if (Math.abs(z) < 26) continue
+      const jz = z + (hash01(i + 200) - 0.5) * 5
+      push(-(13.5 + hash01(i + 240) * 5), jz, i + 900)
+      push(13.5 + hash01(i + 280) * 5, jz + (hash01(i + 320) - 0.5) * 5, i + 1300)
+      i += 1
+    }
+    return items.slice(0, 130)
+  }, [])
+  useLayoutEffect(() => {
+    const mesh = meshRef.current
+    if (!mesh) return
+    const color = new THREE.Color()
+    spots.forEach((spot, index) => {
+      dummyObject.position.set(spot.x, spot.h / 2, spot.z)
+      dummyObject.scale.set(spot.w, spot.h, spot.d)
+      dummyObject.rotation.set(0, spot.ry, 0)
+      dummyObject.updateMatrix()
+      mesh.setMatrixAt(index, dummyObject.matrix)
+      mesh.setColorAt(index, color.set(spot.tint))
+    })
+    mesh.instanceMatrix.needsUpdate = true
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
+    dummyObject.scale.setScalar(1)
+    dummyObject.rotation.set(0, 0, 0)
+  }, [spots])
+  return (
+    <instancedMesh ref={meshRef} args={[undefined, undefined, spots.length]} frustumCulled={false} castShadow>
+      <boxGeometry args={[1, 1, 1]} />
+      <meshStandardMaterial
+        attach="material-0"
+        map={texture}
+        emissiveMap={texture}
+        emissive="#fff7e0"
+        emissiveIntensity={night ? 0.9 : 0.12}
+        roughness={0.85}
+      />
+      <meshStandardMaterial attach="material-1" color="#1e293b" roughness={0.9} />
+    </instancedMesh>
+  )
+}
+
+function StreetLights({ night }: { night: boolean }) {
+  const poleRef = useRef<THREE.InstancedMesh>(null)
+  const headRef = useRef<THREE.InstancedMesh>(null)
+  const lamps = useMemo(() => {
+    const items: { x: number; z: number; side: number }[] = []
+    for (let x = -180; x <= 180; x += 30) {
+      items.push({ x, z: -7.6, side: 1 })
+      items.push({ x: x + 15, z: 7.6, side: -1 })
+    }
+    for (let z = -72; z <= 72; z += 30) {
+      items.push({ x: -7.6, z, side: 1 })
+      items.push({ x: 7.6, z: z + 15, side: -1 })
+    }
+    return items
+  }, [])
+  useLayoutEffect(() => {
+    const pole = poleRef.current
+    const head = headRef.current
+    if (!pole || !head) return
+    lamps.forEach((lamp, index) => {
+      dummyObject.position.set(lamp.x, 2.6, lamp.z)
+      dummyObject.scale.setScalar(1)
+      dummyObject.rotation.set(0, 0, 0)
+      dummyObject.updateMatrix()
+      pole.setMatrixAt(index, dummyObject.matrix)
+      dummyObject.position.set(lamp.x - lamp.side * 0.8, 5.15, lamp.z)
+      dummyObject.updateMatrix()
+      head.setMatrixAt(index, dummyObject.matrix)
+    })
+    pole.instanceMatrix.needsUpdate = true
+    head.instanceMatrix.needsUpdate = true
+  }, [lamps])
+  return (
+    <group>
+      <instancedMesh ref={poleRef} args={[undefined, undefined, lamps.length]} frustumCulled={false}>
+        <cylinderGeometry args={[0.07, 0.11, 5.2, 8]} />
+        <meshStandardMaterial color="#334155" roughness={0.6} metalness={0.5} />
+      </instancedMesh>
+      <instancedMesh ref={headRef} args={[undefined, undefined, lamps.length]} frustumCulled={false}>
+        <boxGeometry args={[0.55, 0.12, 0.24]} />
+        <meshStandardMaterial color="#fef3c7" emissive="#fde68a" emissiveIntensity={night ? 2.4 : 0.08} />
+      </instancedMesh>
     </group>
   )
 }
@@ -299,35 +502,37 @@ export function Environment({ night = false, wet = false, decor = 'school' }: { 
         />
       )}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]} receiveShadow>
-        <planeGeometry args={[120, 120]} />
+        <planeGeometry args={[520, 420]} />
         <meshStandardMaterial color={night ? '#1c2b1e' : wet ? '#5b8a5f' : '#86efac'} roughness={wet ? 0.55 : 1} metalness={wet ? 0.15 : 0} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
-        <planeGeometry args={[92, 12]} />
+        <planeGeometry args={[400, 12]} />
         <meshStandardMaterial color={wet ? '#0f172a' : '#334155'} roughness={wet ? 0.4 : 0.95} metalness={wet ? 0.2 : 0} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.012, 0]} receiveShadow>
-        <planeGeometry args={[12, 92]} />
+        <planeGeometry args={[12, 170]} />
         <meshStandardMaterial color={wet ? '#020617' : '#1e293b'} roughness={wet ? 0.4 : 0.95} metalness={wet ? 0.2 : 0} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, -7.1]} receiveShadow>
-        <planeGeometry args={[92, 1.8]} />
+        <planeGeometry args={[400, 1.8]} />
         <meshStandardMaterial color="#cbd5e1" roughness={0.9} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 7.1]} receiveShadow>
-        <planeGeometry args={[92, 1.8]} />
+        <planeGeometry args={[400, 1.8]} />
         <meshStandardMaterial color="#cbd5e1" roughness={0.9} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-7.1, 0.02, 0]} receiveShadow>
-        <planeGeometry args={[1.8, 92]} />
+        <planeGeometry args={[1.8, 170]} />
         <meshStandardMaterial color="#cbd5e1" roughness={0.9} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[7.1, 0.02, 0]} receiveShadow>
-        <planeGeometry args={[1.8, 92]} />
+        <planeGeometry args={[1.8, 170]} />
         <meshStandardMaterial color="#cbd5e1" roughness={0.9} />
       </mesh>
-      <LaneMarks axis="x" />
-      <LaneMarks axis="z" />
+      <LaneMarks axis="x" offsets={[-4.4, 4.4]} range={196} />
+      <LaneMarks axis="z" offsets={[0]} range={80} />
+      <MedianStrip range={196} night={night} />
+      <CrossStreets />
       <Crosswalk />
       <StopLines />
       {decor === 'school' && (
@@ -340,6 +545,8 @@ export function Environment({ night = false, wet = false, decor = 'school' }: { 
       <MapDecor decor={decor} />
       <Trees />
       <Buildings night={night} />
+      <CityBlocks night={night} />
+      <StreetLights night={night} />
       <StreetLamps night={night} />
     </group>
   )

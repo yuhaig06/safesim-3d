@@ -454,8 +454,8 @@ function updateAi(state: SimState, dt: number) {
     }
 
     vehicle.coord = next
-    if (vehicle.coord > 44 && vehicle.dir === 1) vehicle.coord = -44
-    if (vehicle.coord < -44 && vehicle.dir === -1) vehicle.coord = 44
+    if (vehicle.coord > 60 && vehicle.dir === 1) vehicle.coord = -60
+    if (vehicle.coord < -60 && vehicle.dir === -1) vehicle.coord = 60
   }
 }
 
