@@ -103,7 +103,9 @@ function Headlights({ length, width, height, lightsOn, spotlight, single = false
           color="#fff1c4"
         />
       )}
-      <pointLight position={[0, lampY, -length / 2 - 0.5]} intensity={lightsOn ? 9 : 0} distance={15} decay={1.8} color="#fff3d6" />
+      {spotlight && lightsOn && (
+        <pointLight position={[0, lampY, -length / 2 - 0.5]} intensity={9} distance={15} decay={1.8} color="#fff3d6" />
+      )}
       {single ? (
         <mesh position={[0, lampY, -length / 2 - 0.02]}>
           <sphereGeometry args={[0.09, 10, 10]} />

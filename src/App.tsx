@@ -492,6 +492,7 @@ export default function Game() {
         onTogglePov={() => setViewMode((value) => (value === 'student' ? 'driver' : 'student'))}
         onCycleWeather={cycleWeather}
         isPedestrian={profile.role === 'pedestrian'}
+        examMode={profile.exam === true}
         onRestart={restart}
         onQuit={quitToMenu}
       />

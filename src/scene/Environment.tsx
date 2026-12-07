@@ -62,23 +62,60 @@ function RoadSign({ position, rotationY = 0, text, background, color, width = 5.
   )
 }
 
-function StopLines() {
-  const laneXs = [-4.5, -2.5, 2.5, 4.5]
+interface PaintItem {
+  x: number
+  y: number
+  z: number
+  w: number
+  l: number
+}
+
+// Toàn bộ sơn đường (vạch kẻ, qua đường, vạch dừng, kẻ đường ngang)
+// gộp vào 1 InstancedMesh duy nhất — 1 draw call thay cho hàng trăm mesh.
+function RoadPaint() {
+  const meshRef = useRef<THREE.InstancedMesh>(null)
+  const items = useMemo<PaintItem[]>(() => {
+    const list: PaintItem[] = []
+    const laneEwOffsets = [-5.75, -3.55, 3.55, 5.75]
+    const laneNsOffsets = [-5.75, -3.55, 0, 3.55, 5.75]
+    for (let i = -196; i <= 196; i += 4) {
+      for (const z of laneEwOffsets) list.push({ x: i, y: 0.045, z, w: 2, l: 0.22 })
+    }
+    for (let i = -80; i <= 80; i += 4) {
+      for (const x of laneNsOffsets) list.push({ x, y: 0.05, z: i, w: 0.22, l: 2 })
+    }
+    for (let z = -5; z <= 5; z += 2) list.push({ x: 8, y: 0.055, z, w: 3.8, l: 0.85 })
+    for (let x = -5; x <= 5; x += 2) list.push({ x, y: 0.06, z: -8, w: 0.85, l: 3.8 })
+    for (const cx of CROSS_STREET_X) {
+      for (let z = -26; z <= 26; z += 4) list.push({ x: cx, y: 0.025, z, w: 0.22, l: 2.4 })
+      for (let z = -4; z <= 4; z += 2) list.push({ x: cx, y: 0.06, z, w: 3.8, l: 0.85 })
+    }
+    for (const lane of [-4.5, -2.5, 2.5, 4.5]) {
+      list.push({ x: lane, y: 0.055, z: -7.4, w: 1.9, l: 0.55 })
+      list.push({ x: lane, y: 0.055, z: 7.4, w: 1.9, l: 0.55 })
+      list.push({ x: -7.4, y: 0.065, z: lane, w: 0.55, l: 1.9 })
+      list.push({ x: 7.4, y: 0.065, z: lane, w: 0.55, l: 1.9 })
+    }
+    return list
+  }, [])
+  useLayoutEffect(() => {
+    const mesh = meshRef.current
+    if (!mesh) return
+    items.forEach((item, index) => {
+      dummyObject.position.set(item.x, item.y, item.z)
+      dummyObject.scale.set(item.w, 0.02, item.l)
+      dummyObject.rotation.set(0, 0, 0)
+      dummyObject.updateMatrix()
+      mesh.setMatrixAt(index, dummyObject.matrix)
+    })
+    mesh.instanceMatrix.needsUpdate = true
+    dummyObject.scale.setScalar(1)
+  }, [items])
   return (
-    <group>
-      {laneXs.flatMap((x) => [-7.4, 7.4].map((z) => (
-        <mesh key={`ns-${x}-${z}`} position={[x, 0.045, z]} receiveShadow>
-          <boxGeometry args={[1.9, 0.02, 0.55]} />
-          <meshStandardMaterial color="#f8fafc" roughness={0.8} />
-        </mesh>
-      )))}
-      {laneXs.flatMap((z) => [-7.4, 7.4].map((x) => (
-        <mesh key={`ew-${x}-${z}`} position={[x, 0.055, z]} receiveShadow>
-          <boxGeometry args={[0.55, 0.02, 1.9]} />
-          <meshStandardMaterial color="#f8fafc" roughness={0.8} />
-        </mesh>
-      )))}
-    </group>
+    <instancedMesh ref={meshRef} args={[undefined, undefined, items.length]} frustumCulled={false} receiveShadow>
+      <boxGeometry args={[1, 1, 1]} />
+      <meshStandardMaterial color="#f8fafc" roughness={0.75} />
+    </instancedMesh>
   )
 }
 
@@ -87,33 +124,6 @@ const dummyObject = new THREE.Object3D()
 function hash01(index: number) {
   const x = Math.sin(index * 127.1 + 311.7) * 43758.5453
   return x - Math.floor(x)
-}
-
-function LaneMarks({ axis, offsets, range }: { axis: 'x' | 'z'; offsets: readonly number[]; range: number }) {
-  const meshRef = useRef<THREE.InstancedMesh>(null)
-  const positions = useMemo(() => {
-    const items: [number, number, number][] = []
-    for (let i = -range; i <= range; i += 4) {
-      for (const offset of offsets) items.push(axis === 'x' ? [i, 0.035, offset] : [offset, 0.04, i])
-    }
-    return items
-  }, [axis, offsets, range])
-  useLayoutEffect(() => {
-    const mesh = meshRef.current
-    if (!mesh) return
-    positions.forEach((pos, index) => {
-      dummyObject.position.set(pos[0], pos[1], pos[2])
-      dummyObject.updateMatrix()
-      mesh.setMatrixAt(index, dummyObject.matrix)
-    })
-    mesh.instanceMatrix.needsUpdate = true
-  }, [positions])
-  return (
-    <instancedMesh ref={meshRef} args={[undefined, undefined, positions.length]} frustumCulled={false}>
-      <boxGeometry args={axis === 'x' ? [2, 0.02, 0.22] : [0.22, 0.02, 2]} />
-      <meshStandardMaterial color="#f8fafc" roughness={0.7} />
-    </instancedMesh>
-  )
 }
 
 function MedianStrip({ range, night }: { range: number; night: boolean }) {
@@ -166,32 +176,13 @@ function MedianStrip({ range, night }: { range: number; night: boolean }) {
 const CROSS_STREET_X = [-150, -75, 75, 150]
 
 function CrossStreets() {
-  const dashes = useMemo(() => {
-    const items = []
-    for (let z = -26; z <= 26; z += 4) items.push(z)
-    return items
-  }, [])
   return (
     <group>
       {CROSS_STREET_X.map((x) => (
-        <group key={x}>
-          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.012, 0]} receiveShadow>
-            <planeGeometry args={[10, 60]} />
-            <meshStandardMaterial color="#1e293b" roughness={0.95} />
-          </mesh>
-          {dashes.map((z) => (
-            <mesh key={z} position={[x, 0.02, z]}>
-              <boxGeometry args={[0.22, 0.02, 2.4]} />
-              <meshStandardMaterial color="#f8fafc" roughness={0.7} />
-            </mesh>
-          ))}
-          {[-4, -2, 0, 2, 4].map((z) => (
-            <mesh key={`cw-${z}`} position={[x, 0.05, z]} receiveShadow>
-              <boxGeometry args={[3.8, 0.02, 0.85]} />
-              <meshStandardMaterial color="#f8fafc" roughness={0.75} />
-            </mesh>
-          ))}
-        </group>
+        <mesh key={x} rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.012, 0]} receiveShadow>
+          <planeGeometry args={[10, 60]} />
+          <meshStandardMaterial color="#1e293b" roughness={0.95} />
+        </mesh>
       ))}
     </group>
   )
@@ -313,35 +304,6 @@ function StreetLights({ night }: { night: boolean }) {
   )
 }
 
-function Crosswalk() {
-  const eastWest = useMemo(() => {
-    const items = []
-    for (let z = -5; z <= 5; z += 2) items.push(z)
-    return items
-  }, [])
-  const northSouth = useMemo(() => {
-    const items = []
-    for (let x = -5; x <= 5; x += 2) items.push(x)
-    return items
-  }, [])
-  return (
-    <group>
-      {eastWest.map((z) => (
-        <mesh key={`ew-${z}`} position={[8, 0.045, z]} receiveShadow>
-          <boxGeometry args={[3.8, 0.02, 0.85]} />
-          <meshStandardMaterial color="#f8fafc" roughness={0.75} />
-        </mesh>
-      ))}
-      {northSouth.map((x) => (
-        <mesh key={`ns-${x}`} position={[x, 0.05, -8]} receiveShadow>
-          <boxGeometry args={[0.85, 0.02, 3.8]} />
-          <meshStandardMaterial color="#f8fafc" roughness={0.75} />
-        </mesh>
-      ))}
-    </group>
-  )
-}
-
 function SchoolGate() {
   return (
     <group position={[15, 0, -15]} rotation={[0, Math.PI / 4, 0]}>
@@ -370,26 +332,44 @@ function SchoolGate() {
 }
 
 function Trees() {
-  const trees = useMemo(
+  const trunkRef = useRef<THREE.InstancedMesh>(null)
+  const leafRef = useRef<THREE.InstancedMesh>(null)
+  const spots = useMemo(
     () => [
       [-14, -12], [14, 12], [-14, 14], [14, -12], [-22, 0], [22, 0], [0, -20], [0, 20],
     ],
     [],
   )
+  useLayoutEffect(() => {
+    const trunk = trunkRef.current
+    const leaf = leafRef.current
+    if (!trunk || !leaf) return
+    const color = new THREE.Color()
+    spots.forEach(([x, z], index) => {
+      dummyObject.position.set(x, 1.1, z)
+      dummyObject.scale.setScalar(1)
+      dummyObject.rotation.set(0, 0, 0)
+      dummyObject.updateMatrix()
+      trunk.setMatrixAt(index, dummyObject.matrix)
+      dummyObject.position.set(x, 2.7, z)
+      dummyObject.updateMatrix()
+      leaf.setMatrixAt(index, dummyObject.matrix)
+      leaf.setColorAt(index, color.set(index % 2 === 0 ? '#22c55e' : '#16a34a'))
+    })
+    trunk.instanceMatrix.needsUpdate = true
+    leaf.instanceMatrix.needsUpdate = true
+    if (leaf.instanceColor) leaf.instanceColor.needsUpdate = true
+  }, [spots])
   return (
     <group>
-      {trees.map(([x, z], index) => (
-        <group key={`${x}-${z}`} position={[x, 0, z]}>
-          <mesh position={[0, 1.1, 0]} castShadow>
-            <cylinderGeometry args={[0.22, 0.3, 2.2, 10]} />
-            <meshStandardMaterial color="#92400e" roughness={0.9} />
-          </mesh>
-          <mesh position={[0, 2.7, 0]} castShadow>
-            <icosahedronGeometry args={[1.25, 1]} />
-            <meshStandardMaterial color={index % 2 === 0 ? '#22c55e' : '#16a34a'} roughness={0.9} flatShading />
-          </mesh>
-        </group>
-      ))}
+      <instancedMesh ref={trunkRef} args={[undefined, undefined, spots.length]} frustumCulled={false} castShadow>
+        <cylinderGeometry args={[0.22, 0.3, 2.2, 10]} />
+        <meshStandardMaterial color="#92400e" roughness={0.9} />
+      </instancedMesh>
+      <instancedMesh ref={leafRef} args={[undefined, undefined, spots.length]} frustumCulled={false} castShadow>
+        <icosahedronGeometry args={[1.25, 1]} />
+        <meshStandardMaterial roughness={0.9} flatShading />
+      </instancedMesh>
     </group>
   )
 }
@@ -539,12 +519,9 @@ export function Environment({ night = false, wet = false, decor = 'school' }: { 
         <planeGeometry args={[1.8, 170]} />
         <meshStandardMaterial color="#cbd5e1" roughness={0.9} />
       </mesh>
-      <LaneMarks axis="x" offsets={[-5.75, -3.55, 3.55, 5.75]} range={196} />
-      <LaneMarks axis="z" offsets={[-5.75, -3.55, 0, 3.55, 5.75]} range={80} />
       <MedianStrip range={196} night={night} />
       <CrossStreets />
-      <Crosswalk />
-      <StopLines />
+      <RoadPaint />
       {decor === 'school' && (
         <>
           <RoadSign position={[5.35, 2.6, -9.5]} text="KHU VỰC TRƯỜNG HỌC" background="#0f766e" color="#fef3c7" width={6.4} height={1.6} fontSize={44} />

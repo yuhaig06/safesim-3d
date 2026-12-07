@@ -319,7 +319,7 @@ function SimulationRunner({
       setSkidScreech(skidOn)
     }
     hudTimer.current += delta
-    if (hudTimer.current >= 0.15) {
+    if (hudTimer.current >= 0.12) {
       hudTimer.current = 0
       const cycle = getCurrentCycle(sim.time, sim.map)
       const colors = getLightColors(cycle, sim.map)
@@ -420,7 +420,7 @@ export function SafeSimScene({ profile, inputsRef, skidMarks, paused, showBlindS
   const orbitCenter = replayStage === 'frozen' && replay ? { x: replay.final.px, z: replay.final.pz } : null
 
   return (
-    <Canvas shadows dpr={quality === 'low' ? 1 : [1, 2]} camera={{ position: [0, 7, 22], fov: 55, near: 0.1, far: 320 }} gl={{ antialias: true }}>
+    <Canvas shadows dpr={quality === 'low' ? 1 : [1, 1.5]} camera={{ position: [0, 7, 22], fov: 55, near: 0.1, far: 320 }} gl={{ antialias: true, powerPreference: 'high-performance' }}>
       <color attach="background" args={[look.bg]} />
       <fog attach="fog" args={[look.fog, fogNear, fogFar]} />
       <ambientLight intensity={look.ambient} />
@@ -429,7 +429,7 @@ export function SafeSimScene({ profile, inputsRef, skidMarks, paused, showBlindS
         intensity={look.sun}
         color={look.sunColor}
         castShadow
-        shadow-mapSize={[2048, 2048]}
+        shadow-mapSize={[1024, 1024]}
         shadow-camera-left={-35}
         shadow-camera-right={35}
         shadow-camera-top={35}

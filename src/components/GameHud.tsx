@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { AlertTriangle, ArrowBigLeft, ArrowBigRight, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CloudRain, Eye, EyeOff, Gauge, Hand, Home, Moon, OctagonX, RotateCcw, Sun, Timer, Video, X } from 'lucide-react'
+import { AlertTriangle, ArrowBigLeft, ArrowBigRight, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CloudRain, Eye, Gauge, Hand, Home, Moon, OctagonX, RotateCcw, Sun, Video, X } from 'lucide-react'
 import type { Inputs } from '../game/simulation'
 import type { HudState, WeatherMode } from '../game/types'
 import { MiniMap } from './MiniMap'
@@ -14,6 +14,7 @@ interface GameHudProps {
   weather: WeatherMode
   replayActive: boolean
   isPedestrian: boolean
+  examMode: boolean
   onToggleBlindSpots: () => void
   onTogglePov: () => void
   onCycleWeather: () => void
@@ -65,7 +66,28 @@ function TouchButton({
   )
 }
 
-export function GameHud({ hud, onInput, onReleaseAll, score, showBlindSpots, canTogglePov, weather, replayActive, isPedestrian, onToggleBlindSpots, onTogglePov, onCycleWeather, onRestart, onQuit }: GameHudProps) {
+const activeTones = {
+  sky: 'border-sky-300/50 bg-sky-500/25 text-sky-100',
+  red: 'border-red-300/50 bg-red-500/25 text-red-100',
+  emerald: 'border-emerald-300/50 bg-emerald-500/25 text-emerald-100',
+}
+
+function HudIconButton({ title, onClick, active = false, tone = 'sky', children }: { title: string; onClick: () => void; active?: boolean; tone?: keyof typeof activeTones; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      title={title}
+      onClick={onClick}
+      className={`flex h-9 w-9 items-center justify-center rounded-xl border transition active:scale-95 sm:h-10 sm:w-10 ${
+        active ? activeTones[tone] : 'border-white/10 bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white'
+      }`}
+    >
+      {children}
+    </button>
+  )
+}
+
+export function GameHud({ hud, onInput, onReleaseAll, score, showBlindSpots, canTogglePov, weather, replayActive, isPedestrian, examMode, onToggleBlindSpots, onTogglePov, onCycleWeather, onRestart, onQuit }: GameHudProps) {
   const [coarsePointer, setCoarsePointer] = useState(false)
   const [forceTouch, setForceTouch] = useState(false)
   const [hintVisible, setHintVisible] = useState(true)
@@ -104,68 +126,71 @@ export function GameHud({ hud, onInput, onReleaseAll, score, showBlindSpots, can
 
   return (
     <>
-      <div className="safe-area-x safe-area-y pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-col gap-3 p-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="pointer-events-auto rounded-2xl border border-white/15 bg-slate-950/75 px-4 py-3 text-slate-100 shadow-xl backdrop-blur-xl">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
-              <Gauge className="h-4 w-4 text-sky-300" />
-              SafeSim 3D
-            </div>
-            <div className="mt-2 flex items-center gap-3">
-              <div>
-                <div className="text-2xl font-black leading-none">{Math.round(hud.speedKmh)}</div>
-                <div className="text-[11px] text-slate-400">km/h</div>
+      <div className="safe-area-x safe-area-y pointer-events-none absolute inset-x-0 top-0 z-20 p-3 sm:p-4">
+        <div className="pointer-events-auto mx-auto flex max-w-5xl flex-wrap items-center gap-x-3 gap-y-2 rounded-3xl border border-white/15 bg-slate-950/75 px-3 py-2.5 shadow-2xl backdrop-blur-xl sm:px-4">
+          <div className="flex items-center gap-3">
+            <div className="leading-none">
+              <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-sky-300">
+                <Gauge className="h-3.5 w-3.5" />
+                SafeSim 3D
+                {examMode && (
+                  <span className="rounded-full bg-amber-400/20 px-1.5 py-px text-[9px] font-bold text-amber-200 ring-1 ring-amber-300/40">THI SÁT HẠCH</span>
+                )}
               </div>
-              <div className="h-10 w-px bg-slate-700" />
-              <div>
-                <div className="text-sm font-bold">{Math.round(hud.distanceMeters)} m</div>
-                <div className="text-[11px] text-slate-400">quãng đường</div>
-              </div>
-              <div className={`rounded-xl px-3 py-2 text-xs font-bold ring-1 ${lightStyles[hud.light]}`}>
-                <div>{hud.light === 'green' ? 'XANH' : hud.light === 'yellow' ? 'VÀNG' : 'ĐỎ'}</div>
-                <div className="mt-0.5 font-medium opacity-80">{hud.lightLabel}</div>
+              <div className="mt-1.5 flex items-end gap-2.5">
+                <span className="text-xl font-black leading-none text-white sm:text-2xl">
+                  {Math.round(hud.speedKmh)}
+                  <span className="ml-1 text-[10px] font-semibold text-slate-400">km/h</span>
+                </span>
+                <span className="hidden text-[11px] font-semibold text-slate-400 md:inline">{Math.round(hud.distanceMeters)} m</span>
+                <span title={hud.lightLabel} className={`rounded-lg px-2 py-1 text-[10px] font-black ring-1 ${lightStyles[hud.light]}`}>
+                  {hud.light === 'green' ? 'XANH' : hud.light === 'yellow' ? 'VÀNG' : 'ĐỎ'}
+                </span>
               </div>
             </div>
           </div>
 
-          <div className="pointer-events-auto flex flex-wrap items-center gap-2">
-            <div className="rounded-2xl border border-white/15 bg-slate-950/75 px-4 py-3 text-slate-100 shadow-xl backdrop-blur-xl">
-              <div className="flex items-center justify-between gap-4 text-xs">
-                <span className="font-semibold uppercase tracking-wider text-slate-400">Điểm an toàn</span>
-                <span className="font-black text-emerald-300">{score}</span>
-              </div>
-              <div className="mt-2 h-2.5 w-44 overflow-hidden rounded-full bg-slate-800">
-                <div
-                  className={`h-full rounded-full transition-all duration-300 ${score >= 70 ? 'bg-emerald-400' : score >= 40 ? 'bg-amber-400' : 'bg-red-400'}`}
-                  style={{ width: `${scorePercent}%` }}
-                />
-              </div>
+          <div className="hidden h-9 w-px bg-white/10 sm:block" />
+
+          <div className="flex items-center gap-2">
+            <div className="leading-none">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Điểm AT</div>
+              <div className={`mt-0.5 text-lg font-black leading-none ${score >= 70 ? 'text-emerald-300' : score >= 40 ? 'text-amber-300' : 'text-red-300'}`}>{score}</div>
             </div>
+            <div className="h-2 w-16 overflow-hidden rounded-full bg-slate-800 sm:w-24">
+              <div
+                className={`h-full rounded-full transition-all duration-300 ${score >= 70 ? 'bg-emerald-400' : score >= 40 ? 'bg-amber-400' : 'bg-red-400'}`}
+                style={{ width: `${scorePercent}%` }}
+              />
+            </div>
+          </div>
+
+          <div className="ml-auto flex items-center gap-1.5">
             {canTogglePov && (
-              <button
-                type="button"
-                onClick={onTogglePov}
-                title={hud.viewMode === 'driver' ? 'Góc tài xế' : 'Góc học sinh'}
-                className="flex items-center gap-2 rounded-2xl border border-sky-300/40 bg-slate-950/75 px-3.5 py-3 text-sm font-bold text-sky-100 shadow-xl backdrop-blur-xl transition hover:bg-sky-500/20 md:px-4"
-              >
+              <HudIconButton title={hud.viewMode === 'driver' ? 'Góc tài xế' : 'Góc học sinh'} onClick={onTogglePov} active={hud.viewMode === 'driver'}>
                 <Video className="h-4 w-4" />
-                <span className="hidden md:inline">{hud.viewMode === 'driver' ? 'Góc tài xế' : 'Góc học sinh'}</span>
-              </button>
+              </HudIconButton>
             )}
-            <button
-              type="button"
-              onClick={onCycleWeather}
-              title={`Thời tiết: ${weatherMeta[weather].label}`}
-              className="flex items-center gap-2 rounded-2xl border border-white/15 bg-slate-950/75 px-3.5 py-3 text-sm font-bold text-white shadow-xl backdrop-blur-xl transition hover:bg-slate-900/80 md:px-4"
-            >
+            <HudIconButton title={`Thời tiết: ${weatherMeta[weather].label}`} onClick={onCycleWeather}>
               <Meta className={`h-4 w-4 ${weatherMeta[weather].iconClass}`} />
-              <span className="hidden md:inline">{weatherMeta[weather].label}</span>
-            </button>
+            </HudIconButton>
+            <HudIconButton title={`Vùng mù ${showBlindSpots ? 'BẬT' : 'TẮT'}`} onClick={onToggleBlindSpots} active={showBlindSpots} tone="red">
+              <Eye className="h-4 w-4" />
+            </HudIconButton>
+            <HudIconButton title={`Touch ${forceTouch ? 'ON' : 'OFF'}`} onClick={() => setForceTouch((value) => !value)} active={forceTouch} tone="emerald">
+              <Hand className="h-4 w-4" />
+            </HudIconButton>
+            <HudIconButton title="Chơi lại" onClick={onRestart}>
+              <RotateCcw className="h-4 w-4" />
+            </HudIconButton>
+            <HudIconButton title="Về menu" onClick={onQuit}>
+              <Home className="h-4 w-4" />
+            </HudIconButton>
           </div>
         </div>
 
         {(hud.signal !== 'none' || hud.inSchoolZone) && (
-          <div className="pointer-events-none mx-auto flex max-w-3xl flex-wrap items-center justify-center gap-2">
+          <div className="pointer-events-none mt-2 flex justify-center gap-2">
             {hud.signal !== 'none' && <span className="rounded-full bg-amber-400/20 px-2.5 py-1 text-[11px] font-bold text-amber-200 ring-1 ring-amber-300/30 backdrop-blur">Xi-nhan {hud.signal === 'left' ? 'TRÁI' : 'PHẢI'}</span>}
             {hud.inSchoolZone && (
               <span className="flex items-center gap-1 rounded-full bg-emerald-400/15 px-2.5 py-1 text-[11px] font-bold text-emerald-200 ring-1 ring-emerald-300/30 backdrop-blur">
@@ -174,11 +199,6 @@ export function GameHud({ hud, onInput, onReleaseAll, score, showBlindSpots, can
             )}
           </div>
         )}
-
-        <div className="pointer-events-none absolute bottom-4 left-4 hidden rounded-2xl border border-white/15 bg-slate-950/75 px-3 py-2 text-[11px] text-slate-300 backdrop-blur-xl sm:block">
-          <Timer className="mr-1 inline h-3.5 w-3.5" />
-          Chế độ Thi Sát Hạch: tình huống sẽ tạm dừng 5 giây.
-        </div>
       </div>
 
       <div className="absolute bottom-[calc(5.6rem+env(safe-area-inset-bottom))] left-1/2 z-20 -translate-x-1/2 transition-opacity duration-500 sm:bottom-[calc(4.5rem+env(safe-area-inset-bottom))]" style={{ opacity: hintVisible ? 1 : 0, pointerEvents: hintVisible ? 'auto' : 'none' }}>
@@ -196,47 +216,8 @@ export function GameHud({ hud, onInput, onReleaseAll, score, showBlindSpots, can
         </div>
       </div>
 
-      <div className="absolute right-[calc(0.75rem+env(safe-area-inset-right))] top-1/2 z-20 hidden -translate-y-1/2 flex-col gap-2 sm:flex">
-        <button
-          type="button"
-          onClick={onToggleBlindSpots}
-          title={`Vùng mù ${showBlindSpots ? 'BẬT' : 'TẮT'}`}
-          className={`flex h-11 w-11 items-center justify-center rounded-2xl border shadow-xl backdrop-blur-xl transition active:scale-95 ${
-            showBlindSpots ? 'border-red-300/50 bg-red-500/25 text-red-100' : 'border-white/10 bg-slate-950/55 text-slate-300 hover:text-white'
-          }`}
-        >
-          {showBlindSpots ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-        </button>
-        <button
-          type="button"
-          onClick={() => setForceTouch((value) => !value)}
-          title={`Touch ${forceTouch ? 'ON' : 'OFF'}`}
-          className={`flex h-11 w-11 items-center justify-center rounded-2xl border shadow-xl backdrop-blur-xl transition active:scale-95 ${
-            forceTouch ? 'border-emerald-300/50 bg-emerald-500/25 text-emerald-100' : 'border-white/10 bg-slate-950/55 text-slate-300 hover:text-white'
-          }`}
-        >
-          <Hand className="h-5 w-5" />
-        </button>
-        <button
-          type="button"
-          onClick={onRestart}
-          title="Chơi lại"
-          className="flex h-11 w-11 items-center justify-center rounded-2xl border border-white/10 bg-slate-950/55 text-slate-300 shadow-xl backdrop-blur-xl transition hover:text-white active:scale-95"
-        >
-          <RotateCcw className="h-5 w-5" />
-        </button>
-        <button
-          type="button"
-          onClick={onQuit}
-          title="Về menu"
-          className="flex h-11 w-11 items-center justify-center rounded-2xl border border-white/10 bg-slate-950/55 text-slate-300 shadow-xl backdrop-blur-xl transition hover:text-white active:scale-95"
-        >
-          <Home className="h-5 w-5" />
-        </button>
-      </div>
-
-      <div className="absolute right-[calc(0.75rem+env(safe-area-inset-right))] top-[calc(11.5rem+env(safe-area-inset-top))] z-20 sm:right-[calc(1rem+env(safe-area-inset-right))] sm:top-[calc(8rem+env(safe-area-inset-top))]">
-        <MiniMap hud={hud} size={118} />
+      <div className="absolute right-3 top-[7rem] z-20 sm:right-4 sm:top-[5.5rem]">
+        <MiniMap hud={hud} size={112} />
       </div>
 
       {showTouch && !replayActive && (
