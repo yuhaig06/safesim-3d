@@ -128,7 +128,7 @@ export function AgeGate({ onStart, onShowLeaderboard, onShowAnalytics, onCreateC
               <h3 className="mt-2 font-bold text-white">Thực chiến & AI Coach</h3>
               <ul className="mt-2 space-y-1 text-xs leading-5 text-slate-300">
                 <li>• Nâng cấp xe: ABS, Radar điểm mù, Đèn LED</li>
-                <li>• Voice AI cảnh báo tiếng Việt</li>
+                <li>• Âm thanh cảnh báo 3D &amp; Bản đồ 2.5D</li>
                 <li>• Analytics Dashboard & Phòng lớp QR</li>
               </ul>
             </button>
@@ -224,7 +224,7 @@ export function AgeGate({ onStart, onShowLeaderboard, onShowAnalytics, onCreateC
                       <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-[11px] font-bold text-amber-300 ring-1 ring-amber-300/30">
                         Phanh {meta.brakeMeters}
                       </span>
-                      {meta.minAge > 0 && (
+                      {meta.minAge !== 0 && meta.minAge !== '' && (
                         <span className="rounded-full bg-rose-400/15 px-2 py-0.5 text-[11px] font-bold text-rose-300 ring-1 ring-rose-300/30">
                           ≥ {meta.minAge} tuổi
                         </span>
@@ -243,7 +243,7 @@ export function AgeGate({ onStart, onShowLeaderboard, onShowAnalytics, onCreateC
               <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
               <p>
                 Người từ đủ 16 tuổi được điều khiển xe gắn máy &lt; 50cc mà không cần GPLX; GPLX hạng A1 (&gt;50–125cc)/A/B yêu cầu đủ 18 tuổi,
-                hạng C/D yêu cầu đủ 21 tuổi theo Luật TTATGTĐB. Mô phỏng chỉ để học tập —
+                hạng C ≥ 21 tuổi, hạng D (xe buýt &gt;29 chỗ) ≥ 24–27 tuổi theo Luật TTATGTĐB. Mô phỏng chỉ để học tập —
                 tuyệt đối không điều khiển phương tiện thực tế khi chưa có bằng.
               </p>
             </div>
@@ -447,7 +447,7 @@ export function AgeGate({ onStart, onShowLeaderboard, onShowAnalytics, onCreateC
           <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
             <Eye className="mb-2 h-5 w-5 text-sky-300" />
             <p className="font-semibold text-slate-200">Điểm mù động</p>
-            <p>Bật/tắt lớp lưới đỏ để thấy vùng xe tải và xe buýt không quan sát được.</p>
+            <p>Bật/tắt thảm cảnh báo đỏ trên mặt đường để thấy vùng mù của xe tải và xe buýt.</p>
           </div>
           <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
             <Bike className="mb-2 h-5 w-5 text-emerald-300" />

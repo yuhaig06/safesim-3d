@@ -60,7 +60,7 @@ export interface ExamSpec {
 
 export interface RoleMeta {
   license: string
-  minAge: number
+  minAge: number | string
   topSpeedKmh: number
   brakeMeters: string
   exam?: ExamSpec
@@ -75,7 +75,7 @@ export const roleMeta: Record<Role, RoleMeta> = {
   motorBig: { license: 'A', minAge: 18, topSpeedKmh: 90, brakeMeters: '≈ 22–28 m', exam: { questions: 25, pool: 250, passScore: 23, minutes: 19 } },
   car: { license: 'B', minAge: 18, topSpeedKmh: 50, brakeMeters: '≈ 15–18 m', exam: { questions: 30, pool: 600, passScore: 27, minutes: 20 } },
   truck: { license: 'C', minAge: 21, topSpeedKmh: 50, brakeMeters: '≈ 28–34 m', exam: { questions: 40, pool: 600, passScore: 36, minutes: 24 } },
-  bus: { license: 'D', minAge: 21, topSpeedKmh: 50, brakeMeters: '≈ 30–36 m', exam: { questions: 45, pool: 600, passScore: 41, minutes: 26 } },
+  bus: { license: 'D', minAge: '24–27', topSpeedKmh: 50, brakeMeters: '≈ 30–36 m', exam: { questions: 45, pool: 600, passScore: 41, minutes: 26 } },
 }
 
 export const scenarioTriggers: ScenarioTrigger[] = [
