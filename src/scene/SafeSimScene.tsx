@@ -333,7 +333,7 @@ function SimulationRunner({
         playerHeading: p.heading,
         ai: sim.ai.map((vehicle) => {
           const pose = getAiPose(vehicle)
-          return { x: pose.x, z: pose.z, type: vehicle.type }
+          return { x: pose.x, z: pose.z, type: vehicle.type, h: pose.heading }
         }),
       })
     }

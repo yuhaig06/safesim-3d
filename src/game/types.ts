@@ -23,7 +23,6 @@ export interface PlayerProfile {
   roomName?: string
   tier?: GameTier
   upgrades?: VehicleUpgrades
-  quickQuiz?: boolean
 }
 
 export interface ScenarioOption {
@@ -86,5 +85,5 @@ export interface HudState {
   playerX: number
   playerZ: number
   playerHeading: number
-  ai: { x: number; z: number; type: AiHudType }[]
+  ai: { x: number; z: number; type: AiHudType; h: number }[]
 }

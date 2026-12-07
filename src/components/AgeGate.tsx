@@ -44,7 +44,6 @@ export function AgeGate({ onStart, onShowLeaderboard, onShowAnalytics, onCreateC
   const [role, setRole] = useState<Role | null>(null)
   const [mapId, setMapId] = useState<MapId>('urban_intersection')
   const [examMode, setExamMode] = useState(false)
-  const [quickQuiz, setQuickQuiz] = useState(true)
   const [tier, setTier] = useState<GameTier>('premium')
   const [upgrades, setUpgrades] = useState<VehicleUpgrades>({ abs: true, radar: true, led: true })
   const [roomCode, setRoomCode] = useState(roomCodeFromUrl)
@@ -320,14 +319,14 @@ export function AgeGate({ onStart, onShowLeaderboard, onShowAnalytics, onCreateC
               <button
                 type="button"
                 disabled={!canStart}
-                onClick={() => canStart && ageGroup && role && onStart({ ageGroup, role, mapId, exam: examMode || undefined, tier, upgrades: tier === 'premium' ? upgrades : undefined, quickQuiz: examMode ? undefined : quickQuiz || undefined })}
+                onClick={() => canStart && ageGroup && role && onStart({ ageGroup, role, mapId, exam: examMode || undefined, tier, upgrades: tier === 'premium' ? upgrades : undefined })}
                 className="rounded-2xl bg-emerald-400 px-8 py-3 font-bold text-emerald-950 shadow-lg shadow-emerald-950/40 transition hover:bg-emerald-300 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400"
               >
                 Bắt đầu mô phỏng
               </button>
               <div className="flex items-center gap-2 text-xs text-slate-400">
                 <Clock3 className="h-4 w-4" />
-                Mỗi tình huống có giới hạn thời gian ngắn để rèn phản xạ an toàn
+                Tự do lái qua 3 bản đồ — tích lũy điểm an toàn, xem lại pha va chạm 360°
               </div>
               <label className="mt-1 flex cursor-pointer items-center gap-3 rounded-2xl border border-slate-700 bg-slate-900/70 px-4 py-3 text-sm text-slate-200 transition hover:border-emerald-300/50">
                 <input
@@ -341,20 +340,6 @@ export function AgeGate({ onStart, onShowLeaderboard, onShowAnalytics, onCreateC
                   không lỗi nghiêm trọng để nhận huy hiệu & chứng nhận QR
                 </span>
               </label>
-              {!examMode && (
-                <label className="mt-1 flex cursor-pointer items-center gap-3 rounded-2xl border border-sky-300/25 bg-sky-400/5 px-4 py-3 text-sm text-slate-200 transition hover:border-sky-300/50">
-                  <input
-                    type="checkbox"
-                    checked={quickQuiz}
-                    onChange={(event) => setQuickQuiz(event.target.checked)}
-                    className="h-4 w-4 accent-sky-400"
-                  />
-                  <span>
-                    <span className="font-bold text-sky-300">Câu hỏi nhanh không chặn lái</span> — tình huống hiện dạng thẻ nhỏ,
-                    xe vẫn lăn bánh, trả lời bằng chạm hoặc phím 1/2/3 trong 6 giây
-                  </span>
-                </label>
-              )}
               {(onShowLeaderboard || onShowAnalytics) && (
                 <div className="mt-1 flex flex-wrap items-center justify-center gap-3">
                   {onShowLeaderboard && (

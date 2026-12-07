@@ -166,7 +166,7 @@ export function getCurrentCycle(time: number, map: MapConfig = MAPS.urban_inters
 }
 
 function spawnForRole(role: Role): PlayerState {
-  if (role === 'pedestrian') return { x: 8, z: 8, heading: Math.PI, speed: 0 }
+  if (role === 'pedestrian') return { x: 6.8, z: 7.6, heading: 0, speed: 0 }
   const heavy = role === 'truck' || role === 'bus' || role === 'car'
   return { x: heavy ? 3 : 2.2, z: 26, heading: 0, speed: 0 }
 }

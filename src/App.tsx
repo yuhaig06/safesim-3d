@@ -4,7 +4,6 @@ import { AgeGate } from './components/AgeGate'
 import { GameHud } from './components/GameHud'
 import { ReportModal } from './components/ReportModal'
 import { ScenarioModal } from './components/ScenarioModal'
-import { QuickQuizCard } from './components/QuickQuizCard'
 import { SafeSimScene, type ReplayData } from './scene/SafeSimScene'
 import { getMap } from './data/maps'
 import { LeaderboardModal } from './components/LeaderboardModal'
@@ -20,7 +19,6 @@ const LiveClassroomModal = lazy(() =>
 )
 import { useInputs } from './game/useInputs'
 import { playBlindBeep, playCollision, playCorrect, playHorn, playScreech, playWrong, setBlindSpotAlarm, setSiren, spatialPan, spatialVolume, unlockAudio } from './game/sound'
-import { isVoiceEnabled, setVoiceEnabled, speak } from './game/voiceCoach'
 import type { SimEvent, SimStats, SkidMark } from './game/simulation'
 import type { GamePhase, HudState, Mistake, PlayerProfile, RoundStats, ScenarioTrigger, WeatherMode } from './game/types'
 
@@ -47,7 +45,6 @@ export default function Game() {
   const [phase, setPhase] = useState<GamePhase>('menu')
   const [gameId, setGameId] = useState(0)
   const [activeTrigger, setActiveTrigger] = useState<ScenarioTrigger | null>(null)
-  const [quickTrigger, setQuickTrigger] = useState<ScenarioTrigger | null>(null)
   const [hud, setHud] = useState<HudState>(initialHud)
   const [score, setScore] = useState(100)
   const [roundStats, setRoundStats] = useState<RoundStats | null>(null)
@@ -63,7 +60,6 @@ export default function Game() {
   const [examPassed, setExamPassed] = useState(false)
   const [showLeaderboard, setShowLeaderboard] = useState(false)
   const [showAnalytics, setShowAnalytics] = useState(false)
-  const [voiceEnabled, setVoiceEnabledState] = useState(isVoiceEnabled)
   const [classroomJoin, setClassroomJoin] = useState<{ code: string; name: string } | null>(null)
   const [showClassroom, setShowClassroom] = useState(false)
   const { ref: inputsRef, setInput, releaseAll } = useInputs()
@@ -74,7 +70,6 @@ export default function Game() {
   const startTimeRef = useRef(0)
   const replayStatsRef = useRef<SimStats | null>(null)
   const hudRef = useRef(hud)
-  const quickTriggerRef = useRef<ScenarioTrigger | null>(null)
   useEffect(() => {
     hudRef.current = hud
   }, [hud])
@@ -110,8 +105,6 @@ export default function Game() {
     setPhase('playing')
     setGameId((id) => id + 1)
     setActiveTrigger(null)
-    quickTriggerRef.current = null
-    setQuickTrigger(null)
     setRoundStats(null)
     setHud({ ...initialHud, viewMode: 'student' })
     setScore(100)
@@ -133,9 +126,6 @@ export default function Game() {
     setBlindSpotAlarm(false)
     setSiren(false)
     unlockAudio()
-    if (nextProfile.ageGroup === 1) {
-      speak('Chào các bạn nhỏ. Hãy đi bộ thật chậm, quan sát đèn tín hiệu và chỉ sang đường khi an toàn.', 'greeting', true)
-    }
     startTimeRef.current = Date.now()
   }, [classroomJoin])
 
@@ -196,7 +186,6 @@ export default function Game() {
     (kind: 'red-light' | 'collision', label: string) => {
       if (profile?.exam) setExamStreak(0)
       if (kind === 'red-light') {
-        speak('Cảnh báo! Bạn vừa vượt đèn đỏ. Hãy dừng lại và chờ tín hiệu xanh.', 'red-light')
         addScore(-12)
         addMistake({
           triggerId: `auto-red-light-${Date.now()}`,
@@ -208,7 +197,6 @@ export default function Game() {
           law: 'Luật TTATGTĐB 2024, Điều 11: phải chấp hành tín hiệu đèn giao thông.',
         })
       } else {
-        speak('Cảnh báo va chạm! Giảm tốc độ và giữ khoảng cách an toàn.', 'collision')
         addScore(-25)
         addMistake({
           triggerId: `auto-collision-${Date.now()}`,
@@ -228,16 +216,10 @@ export default function Game() {
   const handleEvent = useCallback(
     (event: SimEvent) => {
       if (event.type === 'trigger') {
-        if (profile?.exam || !profile?.quickQuiz) {
+        if (profile?.exam) {
           setActiveTrigger(event.trigger)
           setPhase('question')
           setBlindSpotAlarm(false)
-          if (profile?.ageGroup === 1) speak(event.trigger.prompt, `prompt-${event.trigger.id}`, true)
-        } else if (!quickTriggerRef.current) {
-          quickTriggerRef.current = event.trigger
-          setQuickTrigger(event.trigger)
-          setBlindSpotAlarm(false)
-          speak(event.trigger.prompt, `qprompt-${event.trigger.id}`, true)
         }
       } else if (event.type === 'finish') {
         finishRound(event.stats)
@@ -245,8 +227,6 @@ export default function Game() {
         addAutomaticMistake('red-light', 'Vượt đèn đỏ')
         playWrong()
       } else if (event.type === 'collision') {
-        quickTriggerRef.current = null
-        setQuickTrigger(null)
         addAutomaticMistake('collision', event.label)
         playCollision()
         playScreech()
@@ -259,14 +239,6 @@ export default function Game() {
         setSiren(false)
       } else if (event.type === 'blind-spot') {
         setBlindSpotAlarm(event.inside)
-        if (event.inside) {
-          speak(
-            profile?.ageGroup === 1
-              ? 'Cảnh báo! Bạn đang ở trong điểm mù của xe lớn. Hãy giảm tốc độ và quan sát thêm.'
-              : 'Cảnh báo: bạn đang trong điểm mù xe tải/xe buýt — giảm tốc độ ngay.',
-            'blind-spot',
-          )
-        }
       } else if (event.type === 'horn') {
         const h = hudRef.current
         const dx = event.x - h.playerX
@@ -285,7 +257,6 @@ export default function Game() {
         playCorrect()
         showFeedback('Tuyệt vời: bạn đã nhường đường đúng cách cho xe cứu thương (+15 điểm)')
       } else if (event.type === 'ambulance-block') {
-        speak('Cảnh báo: xe cứu thương đang ưu tiên — hãy nhường đường ngay!', 'ambulance')
         addScore(-15)
         playWrong()
         addMistake({
@@ -300,10 +271,9 @@ export default function Game() {
         showFeedback('Cảnh báo: cản trở xe cứu thương (-15 điểm)')
       } else if (event.type === 'radar-warn') {
         playBlindBeep()
-        speak('Radar cảnh báo: phía trước có xe lớn — kiểm tra điểm mù.', 'radar')
       }
     },
-    [addAutomaticMistake, addMistake, addScore, addSkidMark, finishRound, profile?.ageGroup, profile?.exam, profile?.quickQuiz, releaseAll, showFeedback],
+    [addAutomaticMistake, addMistake, addScore, addSkidMark, finishRound, profile?.exam, releaseAll, showFeedback],
   )
 
   const answerScenario = useCallback(
@@ -316,7 +286,6 @@ export default function Game() {
         addScore(5)
         playCorrect()
         showFeedback(`Chính xác: ${correctOption?.consequence ?? ''}`)
-        if (correctOption) speak(`Chính xác! ${correctOption.consequence}`, `correct-${trigger.id}`)
       } else {
         addScore(optionId === null ? -10 : -15)
         addMistake({
@@ -330,7 +299,6 @@ export default function Game() {
         })
         playWrong()
         showFeedback(`Chưa đúng: ${correctOption?.consequence ?? 'Hãy giảm tốc, quan sát và giữ khoảng cách an toàn.'}`)
-        if (correctOption) speak(`Chưa đúng. Đáp án đúng là: ${correctOption.label}. ${correctOption.consequence}`, `wrong-${trigger.id}`)
       }
 
       if (profile?.exam) {
@@ -339,7 +307,6 @@ export default function Game() {
           setExamStreak(next)
           if (next >= 5 && !examPassed) {
             setExamPassed(true)
-            speak('Chúc mừng! Bạn đã đỗ sát hạch SafeSim 3D với 5 trên 5 tình huống chuẩn xác!', 'exam-pass', true)
             showFeedback('ĐỖ SÁT HẠCH! 5/5 tình huống chuẩn xác — huy hiệu & chứng nhận QR đã mở khóa!')
           } else {
             showFeedback(`Sát hạch: ${next}/5 tình huống đúng — tiếp tục giữ phong độ!`)
@@ -364,35 +331,12 @@ export default function Game() {
     [activeTrigger, answerScenario],
   )
 
-  const answerQuick = useCallback(
-    (optionId: string | null) => {
-      const trigger = quickTriggerRef.current
-      quickTriggerRef.current = null
-      setQuickTrigger(null)
-      if (trigger) answerScenario(trigger, optionId)
-    },
-    [answerScenario],
-  )
-
-  useEffect(() => {
-    if (!quickTrigger) return
-    const onKey = (event: KeyboardEvent) => {
-      const index = ['Digit1', 'Digit2', 'Digit3'].indexOf(event.code)
-      const option = index >= 0 ? quickTrigger.options[index] : undefined
-      if (option) answerQuick(option.id)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [quickTrigger, answerQuick])
-
   const quitToMenu = useCallback(() => {
     setProfile(null)
     setPhase('menu')
     setClassroomJoin(null)
     void import('./services/classroom').then((m) => m.leaveClassroom())
     setActiveTrigger(null)
-    quickTriggerRef.current = null
-    setQuickTrigger(null)
     setRoundStats(null)
     setFeedback(null)
     setSkidMarks([])
@@ -401,15 +345,6 @@ export default function Game() {
     replayStatsRef.current = null
     setBlindSpotAlarm(false)
     setSiren(false)
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel()
-  }, [])
-
-  const toggleVoice = useCallback(() => {
-    setVoiceEnabledState((value) => {
-      const next = !value
-      setVoiceEnabled(next)
-      return next
-    })
   }, [])
 
   const handleJoinClassroom = useCallback(async (code: string, name: string) => {
@@ -438,7 +373,6 @@ export default function Game() {
   const cycleWeather = useCallback(() => {
     setWeather((current) => {
       const next = current === 'sunny' ? 'rain' : current === 'rain' ? 'night' : 'sunny'
-      if (next === 'rain') speak('Trời đang mưa lớn, mặt đường trơn — quãng đường phanh tăng mạnh, hãy giảm tốc độ và giữ khoảng cách.', 'weather-rain')
       return next
     })
   }, [])
@@ -525,8 +459,7 @@ export default function Game() {
         onToggleBlindSpots={() => setShowBlindSpots((value) => !value)}
         onTogglePov={() => setViewMode((value) => (value === 'student' ? 'driver' : 'student'))}
         onCycleWeather={cycleWeather}
-        voiceEnabled={voiceEnabled}
-        onToggleVoice={toggleVoice}
+        isPedestrian={profile.role === 'pedestrian'}
         onRestart={restart}
         onQuit={quitToMenu}
       />
@@ -578,7 +511,6 @@ export default function Game() {
       )}
 
       {phase === 'question' && activeTrigger && <ScenarioModal trigger={activeTrigger} onAnswer={handleAnswer} />}
-      {phase === 'playing' && quickTrigger && <QuickQuizCard trigger={quickTrigger} onAnswer={answerQuick} />}
       {phase === 'finished' && roundStats && profile && (
         <ReportModal
           stats={roundStats}

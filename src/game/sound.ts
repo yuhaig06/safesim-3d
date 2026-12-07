@@ -226,15 +226,3 @@ export function setSiren(on: boolean, volume = 0.14) {
     sirenNodes = null
   }
 }
-
-export function speakVietnamese(text: string) {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return
-  window.speechSynthesis.cancel()
-  const utterance = new SpeechSynthesisUtterance(text)
-  utterance.lang = 'vi-VN'
-  utterance.rate = 0.95
-  utterance.pitch = 1.05
-  const vietnameseVoice = window.speechSynthesis.getVoices().find((voice) => voice.lang.toLowerCase().startsWith('vi'))
-  if (vietnameseVoice) utterance.voice = vietnameseVoice
-  window.speechSynthesis.speak(utterance)
-}

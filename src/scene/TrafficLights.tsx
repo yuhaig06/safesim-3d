@@ -76,9 +76,9 @@ function LampStack({ timing, x }: { timing: SignalTiming; x: number }) {
   )
 }
 
-function SignalPole({ position, ns, ew }: { position: [number, number, number]; ns: SignalTiming; ew: SignalTiming }) {
+function SignalPole({ position, rotationY = 0, ns, ew }: { position: [number, number, number]; rotationY?: number; ns: SignalTiming; ew: SignalTiming }) {
   return (
-    <group position={position}>
+    <group position={position} rotation={[0, rotationY, 0]}>
       <mesh position={[0, 2.5, 0]} castShadow>
         <cylinderGeometry args={[0.12, 0.16, 5, 10]} />
         <meshStandardMaterial color="#475569" roughness={0.7} metalness={0.3} />
@@ -102,8 +102,8 @@ export function TrafficLights({ ns, ew }: { ns: SignalTiming; ew: SignalTiming }
   ]
   return (
     <group>
-      {corners.map((position, index) => (
-        <SignalPole key={index} position={position} ns={ns} ew={ew} />
+      {corners.map(([x, , z], index) => (
+        <SignalPole key={index} position={[x, 0, z]} rotationY={Math.atan2(-x, -z)} ns={ns} ew={ew} />
       ))}
     </group>
   )
