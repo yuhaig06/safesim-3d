@@ -106,7 +106,7 @@ export function GameHud({ hud, onInput, onReleaseAll, score, showBlindSpots, can
     <>
       <div className="safe-area-x safe-area-y pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-col gap-3 p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="pointer-events-auto rounded-2xl border border-white/10 bg-slate-950/55 backdrop-blur-xl px-4 py-3 text-slate-100 shadow-xl backdrop-blur">
+          <div className="pointer-events-auto rounded-2xl border border-white/15 bg-slate-950/75 px-4 py-3 text-slate-100 shadow-xl backdrop-blur-xl">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
               <Gauge className="h-4 w-4 text-sky-300" />
               SafeSim 3D
@@ -129,7 +129,7 @@ export function GameHud({ hud, onInput, onReleaseAll, score, showBlindSpots, can
           </div>
 
           <div className="pointer-events-auto flex flex-wrap items-center gap-2">
-            <div className="rounded-2xl border border-white/10 bg-slate-950/55 backdrop-blur-xl px-4 py-3 text-slate-100 shadow-xl backdrop-blur">
+            <div className="rounded-2xl border border-white/15 bg-slate-950/75 px-4 py-3 text-slate-100 shadow-xl backdrop-blur-xl">
               <div className="flex items-center justify-between gap-4 text-xs">
                 <span className="font-semibold uppercase tracking-wider text-slate-400">Điểm an toàn</span>
                 <span className="font-black text-emerald-300">{score}</span>
@@ -175,7 +175,7 @@ export function GameHud({ hud, onInput, onReleaseAll, score, showBlindSpots, can
           </div>
         )}
 
-        <div className="pointer-events-none absolute bottom-4 left-4 hidden rounded-2xl border border-white/10 bg-slate-950/50 px-3 py-2 text-[11px] text-slate-400 backdrop-blur sm:block">
+        <div className="pointer-events-none absolute bottom-4 left-4 hidden rounded-2xl border border-white/15 bg-slate-950/75 px-3 py-2 text-[11px] text-slate-300 backdrop-blur-xl sm:block">
           <Timer className="mr-1 inline h-3.5 w-3.5" />
           Chế độ Thi Sát Hạch: tình huống sẽ tạm dừng 5 giây.
         </div>

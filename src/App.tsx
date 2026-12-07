@@ -22,6 +22,30 @@ import { playBlindBeep, playCollision, playCorrect, playHorn, playScreech, playW
 import type { SimEvent, SimStats, SkidMark } from './game/simulation'
 import type { GamePhase, HudState, Mistake, PlayerProfile, RoundStats, ScenarioTrigger, WeatherMode } from './game/types'
 
+const PREFS_KEY = 'safesim_prefs'
+
+interface UiPrefs {
+  showBlindSpots?: boolean
+  weather?: WeatherMode
+}
+
+function readPrefs(): UiPrefs {
+  try {
+    const raw = window.localStorage.getItem(PREFS_KEY)
+    return raw ? (JSON.parse(raw) as UiPrefs) : {}
+  } catch {
+    return {}
+  }
+}
+
+function writePrefs(patch: UiPrefs) {
+  try {
+    window.localStorage.setItem(PREFS_KEY, JSON.stringify({ ...readPrefs(), ...patch }))
+  } catch {
+    /* storage unavailable */
+  }
+}
+
 const initialHud: HudState = {
   speedKmh: 0,
   light: 'red',
@@ -48,11 +72,12 @@ export default function Game() {
   const [hud, setHud] = useState<HudState>(initialHud)
   const [score, setScore] = useState(100)
   const [roundStats, setRoundStats] = useState<RoundStats | null>(null)
-  const [showBlindSpots, setShowBlindSpots] = useState(true)
+  const [showBlindSpots, setShowBlindSpots] = useState(() => readPrefs().showBlindSpots ?? true)
   const [viewMode, setViewMode] = useState<'student' | 'driver'>('student')
   const [feedback, setFeedback] = useState<string | null>(null)
   const [skidMarks, setSkidMarks] = useState<(SkidMark & { id: string })[]>([])
   const [weather, setWeather] = useState<WeatherMode>('sunny')
+  const [weatherPref, setWeatherPref] = useState<WeatherMode | null>(() => readPrefs().weather ?? null)
   const [replay, setReplay] = useState<ReplayData | null>(null)
   const [replayStage, setReplayStage] = useState<'play' | 'frozen' | null>(null)
   const [skipToken, setSkipToken] = useState(0)
@@ -110,7 +135,6 @@ export default function Game() {
     setScore(100)
     scoreRef.current = 100
     mistakesRef.current = []
-    setShowBlindSpots(true)
     setViewMode('student')
     setFeedback(null)
     setSkidMarks([])
@@ -118,7 +142,7 @@ export default function Game() {
     setReplayStage(null)
     setSkipToken(0)
     replayStatsRef.current = null
-    setWeather(getMap(nextProfile.mapId).defaultWeather)
+    setWeather(weatherPref ?? getMap(nextProfile.mapId).defaultWeather)
     setExamStreak(0)
     setExamPassed(false)
     setShowLeaderboard(false)
@@ -127,7 +151,7 @@ export default function Game() {
     setSiren(false)
     unlockAudio()
     startTimeRef.current = Date.now()
-  }, [classroomJoin])
+  }, [classroomJoin, weatherPref])
 
   const finishRound = useCallback(
     (stats: SimStats) => {
@@ -373,6 +397,8 @@ export default function Game() {
   const cycleWeather = useCallback(() => {
     setWeather((current) => {
       const next = current === 'sunny' ? 'rain' : current === 'rain' ? 'night' : 'sunny'
+      setWeatherPref(next)
+      writePrefs({ weather: next })
       return next
     })
   }, [])
@@ -456,7 +482,13 @@ export default function Game() {
         canTogglePov={canTogglePov}
         weather={weather}
         replayActive={replayActive}
-        onToggleBlindSpots={() => setShowBlindSpots((value) => !value)}
+        onToggleBlindSpots={() =>
+          setShowBlindSpots((value) => {
+            const next = !value
+            writePrefs({ showBlindSpots: next })
+            return next
+          })
+        }
         onTogglePov={() => setViewMode((value) => (value === 'student' ? 'driver' : 'student'))}
         onCycleWeather={cycleWeather}
         isPedestrian={profile.role === 'pedestrian'}

@@ -88,10 +88,10 @@ function SchoolDecor() {
       <ParkedCar position={[-8.6, 0, 10]} rotationY={Math.PI} color="#f8fafc" />
       <Sign position={[6.4, 2.4, -15.5]} text="ĐỖ XE ĐƯA ĐÓN" background="#b45309" color="#fef3c7" width={5.6} height={1.4} fontSize={42} />
       {[
-        [6.2, -4.5],
-        [6.2, 4.5],
-        [-6.2, -4.5],
-        [-6.2, 4.5],
+        [8.9, -14],
+        [8.9, -8.8],
+        [-8.9, 6.5],
+        [-8.9, 12],
       ].map(([x, z], index) => (
         <group key={index} position={[x, 0, z]}>
           <mesh position={[0, 0.35, 0]} castShadow>

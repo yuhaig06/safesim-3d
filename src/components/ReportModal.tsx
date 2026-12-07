@@ -36,6 +36,48 @@ function certPayload(stats: RoundStats, profile: PlayerProfile, certId: string) 
   return `SAFE-SIM-3D | CHUNG NHAN AN TOAN | ${certId} | DIEM ${stats.score}/100 | ${roleLabels[profile.role]} | ${new Date().toLocaleDateString('vi-VN')}`
 }
 
+function starPath(ctx: CanvasRenderingContext2D, cx: number, cy: number, spikes: number, outer: number, inner: number) {
+  let rot = (Math.PI / 2) * 3
+  const step = Math.PI / spikes
+  ctx.beginPath()
+  ctx.moveTo(cx, cy - outer)
+  for (let i = 0; i < spikes; i += 1) {
+    ctx.lineTo(cx + Math.cos(rot) * outer, cy + Math.sin(rot) * outer)
+    rot += step
+    ctx.lineTo(cx + Math.cos(rot) * inner, cy + Math.sin(rot) * inner)
+    rot += step
+  }
+  ctx.lineTo(cx, cy - outer)
+  ctx.closePath()
+}
+
+function drawSeal(ctx: CanvasRenderingContext2D, cx: number, cy: number) {
+  ctx.save()
+  ctx.translate(cx, cy)
+  ctx.strokeStyle = '#facc15'
+  ctx.lineWidth = 5
+  ctx.beginPath()
+  ctx.arc(0, 0, 62, 0, Math.PI * 2)
+  ctx.stroke()
+  ctx.lineWidth = 2
+  ctx.beginPath()
+  ctx.arc(0, 0, 52, 0, Math.PI * 2)
+  ctx.stroke()
+  starPath(ctx, 0, -12, 5, 14, 6)
+  ctx.fillStyle = '#facc15'
+  ctx.fill()
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillStyle = '#facc15'
+  ctx.font = 'bold 19px system-ui, sans-serif'
+  ctx.fillText('ĐẠT CHUẨN', 0, 16)
+  ctx.fillText('AN TOÀN', 0, 38)
+  ctx.font = '11px system-ui, sans-serif'
+  ctx.fillStyle = 'rgba(250,204,21,0.8)'
+  ctx.fillText('SAFESIM 3D', 0, -38)
+  ctx.restore()
+}
+
 async function downloadCertificate(stats: RoundStats, profile: PlayerProfile, name: string, certId: string) {
   const canvas = document.createElement('canvas')
   canvas.width = 1200
@@ -44,67 +86,95 @@ async function downloadCertificate(stats: RoundStats, profile: PlayerProfile, na
   if (!ctx) return
 
   const gradient = ctx.createLinearGradient(0, 0, 1200, 800)
-  gradient.addColorStop(0, '#04121f')
-  gradient.addColorStop(0.55, '#0b3b2e')
-  gradient.addColorStop(1, '#123f63')
+  gradient.addColorStop(0, '#06282e')
+  gradient.addColorStop(0.55, '#0f172a')
+  gradient.addColorStop(1, '#123047')
   ctx.fillStyle = gradient
   ctx.fillRect(0, 0, canvas.width, canvas.height)
 
-  ctx.strokeStyle = '#facc15'
-  ctx.lineWidth = 14
-  roundedRect(ctx, 34, 34, canvas.width - 68, canvas.height - 68, 36)
-  ctx.stroke()
-  ctx.strokeStyle = 'rgba(255,255,255,0.55)'
+  // decorative corner flourishes
+  ctx.strokeStyle = 'rgba(250,204,21,0.5)'
   ctx.lineWidth = 3
-  roundedRect(ctx, 62, 62, canvas.width - 124, canvas.height - 124, 28)
+  const flourish = (x: number, y: number, dx: number, dy: number) => {
+    ctx.beginPath()
+    ctx.moveTo(x + dx * 46, y)
+    ctx.quadraticCurveTo(x, y, x, y + dy * 46)
+    ctx.stroke()
+    ctx.beginPath()
+    ctx.arc(x + dx * 20, y + dy * 20, 10, dx > 0 ? Math.PI : 0, dx > 0 ? Math.PI * 1.5 : Math.PI * 0.5, dy < 0)
+    ctx.stroke()
+  }
+  flourish(70, 70, 1, 1)
+  flourish(1130, 70, -1, 1)
+  flourish(70, 730, 1, -1)
+  flourish(1130, 730, -1, -1)
+
+  ctx.strokeStyle = '#facc15'
+  ctx.lineWidth = 10
+  roundedRect(ctx, 36, 36, canvas.width - 72, canvas.height - 72, 30)
+  ctx.stroke()
+  ctx.strokeStyle = 'rgba(255,255,255,0.45)'
+  ctx.lineWidth = 2.5
+  roundedRect(ctx, 58, 58, canvas.width - 116, canvas.height - 116, 22)
   ctx.stroke()
 
+  drawSeal(ctx, 1078, 128)
+
+  // header
   ctx.textAlign = 'center'
   ctx.fillStyle = '#facc15'
-  ctx.font = 'bold 34px system-ui, sans-serif'
-  ctx.fillText('CHỨNG NHẬN HOÀN THÀNH', canvas.width / 2, 150)
-  ctx.font = 'bold 54px system-ui, sans-serif'
-  ctx.fillText('HÀNH TRÌNH AN TOÀN', canvas.width / 2, 220)
-  ctx.font = 'bold 44px system-ui, sans-serif'
-  ctx.fillStyle = '#ffffff'
-  ctx.fillText('SafeSim 3D', canvas.width / 2, 285)
-
-  ctx.fillStyle = '#cbd5e1'
+  starPath(ctx, canvas.width / 2, 108, 5, 30, 12)
+  ctx.fill()
+  ctx.font = 'bold 42px system-ui, sans-serif'
+  ctx.fillStyle = '#fde68a'
+  ctx.fillText('CHỨNG NHẬN HOÀN THÀNH HÀNH TRÌNH AN TOÀN', canvas.width / 2, 178)
   ctx.font = '24px system-ui, sans-serif'
-  ctx.fillText('Chứng nhận này ghi nhận người chơi đã hoàn thành mô phỏng giao thông an toàn', canvas.width / 2, 350)
-  ctx.fillText('và đạt điểm an toàn từ 80 trở lên.', canvas.width / 2, 388)
+  ctx.fillStyle = '#cbd5e1'
+  ctx.fillText('SafeSim 3D • Sáng kiến An toàn Giao thông 2026', canvas.width / 2, 224)
 
+  ctx.strokeStyle = 'rgba(250,204,21,0.4)'
+  ctx.lineWidth = 1.5
+  ctx.beginPath()
+  ctx.moveTo(220, 252)
+  ctx.lineTo(980, 252)
+  ctx.stroke()
+
+  // recipient
   const displayName = name.trim() || 'Người chơi SafeSim'
-  ctx.fillStyle = '#fef3c7'
-  ctx.font = 'italic 42px system-ui, sans-serif'
-  ctx.fillText(displayName, canvas.width / 2, 470)
+  ctx.fillStyle = '#fbbf24'
+  ctx.font = 'bold 60px system-ui, sans-serif'
+  ctx.fillText(displayName, canvas.width / 2, 322)
 
+  // stats glass card
+  roundedRect(ctx, 210, 356, 780, 84, 20)
+  ctx.fillStyle = 'rgba(255,255,255,0.07)'
+  ctx.fill()
+  ctx.strokeStyle = 'rgba(255,255,255,0.22)'
+  ctx.lineWidth = 1.5
+  ctx.stroke()
+  ctx.fillStyle = '#e2e8f0'
+  ctx.font = '24px system-ui, sans-serif'
+  ctx.fillText(`Vai trò: ${roleLabels[profile.role]}`, 400, 396)
+  ctx.fillText(`Điểm an toàn: ${stats.score}/100`, 800, 396)
+  ctx.fillText(`Quãng đường: ${Math.round(stats.distanceMeters)} m`, 400, 440)
+  ctx.fillText(`Thời gian: ${Math.round(stats.durationSeconds)} giây`, 800, 440)
+
+  // bottom-left column
+  ctx.textAlign = 'left'
   ctx.fillStyle = '#e2e8f0'
   ctx.font = '26px system-ui, sans-serif'
-  ctx.fillText(`Vai trò: ${roleLabels[profile.role]}`, canvas.width / 2, 535)
-  ctx.fillText(`Điểm an toàn: ${stats.score}/100`, canvas.width / 2, 578)
-  ctx.fillText(`Quãng đường: ${Math.round(stats.distanceMeters)} m • Thời gian: ${Math.round(stats.durationSeconds)} giây`, canvas.width / 2, 621)
-  ctx.fillText(`Ngày cấp: ${new Date().toLocaleDateString('vi-VN')}`, canvas.width / 2, 664)
-
-  ctx.fillStyle = 'rgba(226,232,240,0.75)'
-  ctx.font = '20px system-ui, sans-serif'
-  ctx.fillText('Mô phỏng giáo dục — không thay thế giấy phép lái xe hoặc đào tạo thực hành.', canvas.width / 2, 735)
-
-  ctx.strokeStyle = 'rgba(250,204,21,0.7)'
-  ctx.lineWidth = 2
-  ctx.beginPath()
-  ctx.moveTo(360, 705)
-  ctx.lineTo(840, 705)
-  ctx.stroke()
-  ctx.fillStyle = '#facc15'
-  ctx.font = '20px system-ui, sans-serif'
-  ctx.fillText('SafeSim 3D • An toàn là thói quen', 480, 730)
+  ctx.fillText(`Ngày cấp: ${new Date().toLocaleDateString('vi-VN')}`, 100, 520)
   ctx.fillStyle = '#94a3b8'
-  ctx.font = '16px system-ui, sans-serif'
-  ctx.fillText(`Mã xác thực: ${certId}`, 480, 660)
+  ctx.font = '19px ui-monospace, monospace'
+  ctx.fillText(`Mã xác thực: ${certId}`, 100, 560)
+  ctx.fillStyle = 'rgba(148,163,184,0.85)'
+  ctx.font = '17px system-ui, sans-serif'
+  ctx.fillText('Mô phỏng giáo dục — không thay thế giấy phép lái xe', 100, 620)
+  ctx.fillText('hoặc đào tạo thực hành.', 100, 648)
 
+  // bottom-right: QR
   try {
-    const dataUrl = await QRCode.toDataURL(certPayload(stats, profile, certId), { width: 360, margin: 1 })
+    const dataUrl = await QRCode.toDataURL(certPayload(stats, profile, certId), { width: 300, margin: 1 })
     const img = new Image()
     await new Promise<void>((resolve, reject) => {
       img.onload = () => resolve()
@@ -112,15 +182,22 @@ async function downloadCertificate(stats: RoundStats, profile: PlayerProfile, na
       img.src = dataUrl
     })
     ctx.fillStyle = '#ffffff'
-    roundedRect(ctx, 930, 545, 210, 210, 18)
+    roundedRect(ctx, 872, 478, 176, 176, 16)
     ctx.fill()
-    ctx.drawImage(img, 948, 563, 174, 174)
-    ctx.fillStyle = '#0f172a'
-    ctx.font = 'bold 18px system-ui, sans-serif'
-    ctx.fillText('QUÉT ĐỂ XÁC THỰC', 1035, 735)
+    ctx.drawImage(img, 884, 490, 152, 152)
+    ctx.textAlign = 'center'
+    ctx.fillStyle = '#facc15'
+    ctx.font = 'bold 19px system-ui, sans-serif'
+    ctx.fillText('QUÉT ĐỂ XÁC THỰC', 960, 700)
   } catch {
     /* QR unavailable — certificate still downloads */
   }
+
+  // footer strip
+  ctx.textAlign = 'center'
+  ctx.fillStyle = 'rgba(226,232,240,0.6)'
+  ctx.font = '18px system-ui, sans-serif'
+  ctx.fillText('SafeSim 3D — An toàn là thói quen', canvas.width / 2, 762)
 
   canvas.toBlob((blob) => {
     if (!blob) return

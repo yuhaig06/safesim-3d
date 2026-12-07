@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
+import { Sky } from '@react-three/drei'
 import { MapDecor } from './MapDecor'
 import type { MapDecor as MapDecorKind } from '../data/maps'
 
@@ -180,7 +181,50 @@ function Trees() {
   )
 }
 
-function Buildings() {
+function useFacadeTexture(base: string) {
+  const texture = useMemo(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 128
+    canvas.height = 256
+    const ctx = canvas.getContext('2d')
+    if (ctx) {
+      ctx.fillStyle = base
+      ctx.fillRect(0, 0, canvas.width, canvas.height)
+      for (let row = 0; row < 7; row += 1) {
+        ctx.fillStyle = 'rgba(0,0,0,0.14)'
+        ctx.fillRect(0, 16 + row * 34, canvas.width, 2)
+        for (let col = 0; col < 5; col += 1) {
+          const lit = (row * 5 + col) % 4 === 0
+          ctx.fillStyle = lit ? '#fcd34d' : 'rgba(15,23,42,0.92)'
+          ctx.fillRect(14 + col * 23, 22 + row * 34, 15, 22)
+        }
+      }
+    }
+    const tex = new THREE.CanvasTexture(canvas)
+    tex.colorSpace = THREE.SRGBColorSpace
+    return tex
+  }, [base])
+  useEffect(() => () => texture.dispose(), [texture])
+  return texture
+}
+
+function Building({ position, size, color, night }: { position: [number, number, number]; size: [number, number, number]; color: string; night: boolean }) {
+  const texture = useFacadeTexture(color)
+  return (
+    <mesh position={[position[0], size[1] / 2, position[2]]} castShadow receiveShadow>
+      <boxGeometry args={size} />
+      <meshStandardMaterial
+        map={texture}
+        emissiveMap={texture}
+        emissive="#fff7e0"
+        emissiveIntensity={night ? 0.9 : 0.12}
+        roughness={0.85}
+      />
+    </mesh>
+  )
+}
+
+function Buildings({ night }: { night: boolean }) {
   const buildings = useMemo(
     () => [
       { position: [-18, 0, -22] as [number, number, number], size: [7, 8, 6] as [number, number, number], color: '#64748b' },
@@ -193,10 +237,7 @@ function Buildings() {
   return (
     <group>
       {buildings.map((building, index) => (
-        <mesh key={index} position={[building.position[0], building.size[1] / 2, building.position[2]]} castShadow receiveShadow>
-          <boxGeometry args={building.size} />
-          <meshStandardMaterial color={building.color} roughness={0.85} />
-        </mesh>
+        <Building key={index} position={building.position} size={building.size} color={building.color} night={night} />
       ))}
     </group>
   )
@@ -247,6 +288,16 @@ function StreetLamps({ night }: { night: boolean }) {
 export function Environment({ night = false, wet = false, decor = 'school' }: { night?: boolean; wet?: boolean; decor?: MapDecorKind }) {
   return (
     <group>
+      {!night && (
+        <Sky
+          distance={150}
+          sunPosition={[80, 42, 60]}
+          turbidity={wet ? 14 : 6}
+          rayleigh={wet ? 3 : 1.4}
+          mieCoefficient={wet ? 0.02 : 0.004}
+          mieDirectionalG={0.85}
+        />
+      )}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]} receiveShadow>
         <planeGeometry args={[120, 120]} />
         <meshStandardMaterial color={night ? '#1c2b1e' : wet ? '#5b8a5f' : '#86efac'} roughness={wet ? 0.55 : 1} metalness={wet ? 0.15 : 0} />
@@ -288,7 +339,7 @@ export function Environment({ night = false, wet = false, decor = 'school' }: { 
       )}
       <MapDecor decor={decor} />
       <Trees />
-      <Buildings />
+      <Buildings night={night} />
       <StreetLamps night={night} />
     </group>
   )
