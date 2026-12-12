@@ -7,6 +7,8 @@ export interface TheoryQuestion {
   explain: string
   law?: string
   critical?: boolean
+  /** Key hình minh họa (biển báo QCVN41 / sa hình) — render bởi SignIllustrations */
+  illustration?: string
 }
 
 const q = (
@@ -20,7 +22,7 @@ const q = (
   critical = false,
 ): TheoryQuestion => ({ id, category, question, options, answer, explain, law, critical })
 
-export const theoryQuestions: TheoryQuestion[] = [
+const questionBank: TheoryQuestion[] = [
   // ===== NHÓM 1: Khái niệm & Quy tắc =====
   q('q001', 'Khái niệm & Quy tắc', 'Tín hiệu đèn xanh có ý nghĩa gì?',
     ['Được đi nhưng phải nhường người đi bộ', 'Được đi, phải quan sát và nhường phương tiện khác theo quy định', 'Phải dừng lại chờ', 'Chỉ được rẽ trái'], 1,
@@ -150,9 +152,10 @@ export const theoryQuestions: TheoryQuestion[] = [
   q('q042', 'Biển báo QCVN41', 'Khi gặp biển R.301a, người lái được phép làm gì?',
     ['Đi ngược chiều nếu đường trống', 'Đi theo hướng mũi tên biển chỉ', 'Đỗ xe hai chiều', 'Rẽ ngược bất cứ lúc nào'], 1,
     'Trên đường có biển R.301a, mọi phương tiện chỉ được đi theo chiều mũi tên; đi ngược chiều là vi phạm nghiêm trọng.'),
-  q('q043', 'Biển báo QCVN41', 'Biển P.102 có ý nghĩa gì?',
-    ['Cấm đỗ xe', 'Cấm các loại xe đi ngược chiều trên đoạn đường này', 'Cấm người đi bộ', 'Báo hiệu tốc độ'], 1,
-    'Biển P.102 (vòng tròn đỏ gạch chéo) cấm tất cả các loại xe đi ngược chiều; đỗ xe vẫn được trừ nơi cấm đỗ.'),
+  q('q043', 'Biển báo QCVN41', 'Biển báo P.102 (biển tròn nền đỏ, gạch ngang màu trắng ở giữa) báo hiệu điều gì?',
+    ['Cấm đỗ xe và cấm dừng xe trên đoạn đường này', 'Cấm các loại xe (cơ giới và thô sơ) đi vào theo chiều đặt biển, trừ các xe được ưu tiên theo quy định', 'Cấm quay đầu xe và cấm vượt xe', 'Giới hạn tốc độ tối đa cho phép'], 1,
+    'Biển P.102 (vòng tròn đỏ, gạch ngang trắng) cấm tất cả các loại xe đi vào theo chiều đặt biển, trừ xe ưu tiên; biển này không cấm đỗ/dừng xe.',
+    'QCVN 41:2024 — Biển P.102'),
   q('q044', 'Biển báo QCVN41', 'Trên đoạn đường có biển P.102, việc đỗ xe được phép hay không?',
     ['Cấm đỗ', 'Được phép, trừ nơi có biển/vạch cấm đỗ', 'Bắt buộc phải đỗ', 'Chỉ được đỗ ban đêm'], 1,
     'P.102 chỉ cấm đi ngược chiều, không cấm đỗ; việc đỗ tuân theo các biển cấm đỗ riêng.'),
@@ -631,3 +634,49 @@ export const theoryQuestions: TheoryQuestion[] = [
     ['Không bị phạt', 'Bị phạt nặng; hậu quả tai nạn rất nghiêm trọng cho trẻ em', 'Chỉ bị cảnh cáo', 'Không liên quan'], 1,
     'Không thắt dây và không dùng ghế an toàn cho trẻ em là vi phạm nghiêm trọng, đặc biệt nguy hiểm khi va chạm.', 'NĐ 100/2024/NĐ-CP — Điểm liệt', true),
 ]
+
+/**
+ * Gán hình minh họa (key SVG trong SignIllustrations) cho từng câu hỏi.
+ * Gồm biển báo QCVN 41:2024, biển chỉ dẫn, vạch kẻ và sơ đồ sa hình đơn giản.
+ */
+const questionIllustrations: Record<string, string> = {
+  // Vạch kẻ & tín hiệu đường sắt
+  q008: 'road-lanes', q009: 'road-lanes', q010: 'road-lanes',
+  q025: 'railway', q039: 'road-lanes', q040: 'road-lanes',
+  // Ưu tiên / xe lớn / buýt
+  q011: 'siren', q032: 'bus-stop', q091: 'bus-stop', q178: 'bus-stop',
+  // Biển báo — nhóm câu hỏi về biển
+  q034: 'p101', q041: 'r301a', q042: 'r301a', q043: 'p102', q044: 'p102',
+  q045: 'r412', q046: 'r412', q047: 'w224', q048: 'w224', q049: 'p127',
+  q050: 'p127', q051: 'p127', q052: 'p101', q053: 'p103', q054: 'p108',
+  q055: 'p110', q056: 'p115', q057: 'p116', q058: 'p117', q059: 'p118',
+  q060: 'p119', q061: 'p121', q062: 'p123', q063: 'w201', q064: 'w207',
+  q065: 'w209', q066: 'r306', q067: 'r420', q068: 'i407', q069: 'w237',
+  q070: 'road-lanes', q071: 'road-lanes', q072: 'road-lanes', q073: 'p127',
+  q074: 'p125', q075: 'no-left', q076: 'p119', q077: 'r301a', q078: 'p110',
+  q079: 'w201', q080: 'p121', q081: 'p127', q082: 'r420', q083: 'road-lanes',
+  q084: 'p117', q085: 'p110', q086: 'r412', q087: 'p101', q088: 'p127',
+  q089: 'p101', q090: 'w-risk', q194: 'p110', q199: 'r420',
+  // Tình huống sa hình
+  q094: 'junction-left', q098: 'railway', q100: 'crosswalk', q105: 'crosswalk',
+  q108: 'car-door', q113: 'lane-change', q115: 'narrow-bridge', q116: 'tunnel',
+  q118: 'wet-road', q119: 'w224', q120: 'junction-left', q138: 'w224',
+  q144: 'traffic-light', q166: 'railway', q171: 'motorway', q172: 'motorway',
+  q175: 'no-race', q176: 'p121', q177: 'tunnel', q182: 'railway',
+  q185: 'p127', q187: 'p101', q190: 'p121', q192: 'priority-road', q196: 'traffic-light',
+  // Đạo đức & điểm liệt có hình phù hợp
+  q124: 'crosswalk', q130: 'w224', q131: 'headlight',
+  q151: 'alcohol', q152: 'alcohol', q153: 'alcohol', q154: 'alcohol',
+  q155: 'traffic-light', q157: 'wrong-way', q158: 'wrong-way', q159: 'road-lanes',
+  q160: 'seatbelt', q161: 'helmet', q162: 'phone', q163: 'phone', q164: 'accident',
+  q165: 'accident', q167: 'narrow-bridge', q168: 'p127', q169: 'no-pillions',
+  q170: 'child-seat', q173: 'p119', q174: 'seatbelt', q179: 'siren',
+  q180: 'helmet', q181: 'child-seat', q183: 'accident', q184: 'phone',
+  q186: 'seatbelt', q188: 'helmet', q189: 'traffic-light',
+  q195: 'seatbelt', q200: 'child-seat',
+}
+
+export const theoryQuestions: TheoryQuestion[] = questionBank.map((item) => {
+  const illustration = questionIllustrations[item.id]
+  return illustration ? { ...item, illustration } : item
+})

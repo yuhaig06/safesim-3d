@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import QRCode from 'qrcode'
 import { Activity, BadgeCheck, BarChart3, BookOpen, BrainCircuit, CarFront, CheckCircle2, Download, Medal, MousePointerClick, Percent, RotateCcw, Ruler, ShieldAlert, Sparkles, Timer, TriangleAlert, EyeOff } from 'lucide-react'
 import { roleLabels } from '../game/content'
 import type { CoachReport, PracticeSuggestion } from '../services/aiCoach'
+import { getPlayerName, saveScore, setPlayerName } from '../services/leaderboard'
 import type { PlayerProfile, RoundStats } from '../game/types'
 
 interface ReportModalProps {
@@ -210,8 +211,7 @@ async function downloadCertificate(stats: RoundStats, profile: PlayerProfile, na
   }, 'image/png')
 }
 
-function CertificatePanel({ stats, profile, examPassed }: { stats: RoundStats; profile: PlayerProfile; examPassed?: boolean }) {
-  const [name, setName] = useState('')
+function CertificatePanel({ stats, profile, examPassed, name, onNameChange }: { stats: RoundStats; profile: PlayerProfile; examPassed?: boolean; name: string; onNameChange: (value: string) => void }) {
   const certId = useMemo(() => certIdFor(stats, profile), [stats, profile])
   const [qrUrl, setQrUrl] = useState('')
   useEffect(() => {
@@ -252,7 +252,7 @@ function CertificatePanel({ stats, profile, examPassed }: { stats: RoundStats; p
         <div className="flex flex-col gap-2 sm:flex-row">
           <input
             value={name}
-            onChange={(event) => setName(event.target.value)}
+            onChange={(event) => onNameChange(event.target.value)}
             placeholder="Tên người chơi"
             className="w-full rounded-2xl border border-slate-600 bg-slate-950/80 px-4 py-3 text-sm text-slate-100 outline-none placeholder:text-slate-500 focus:border-amber-300 sm:w-56"
           />
@@ -297,6 +297,30 @@ export function ReportModal({ stats, profile, coach, examPassed, examStreak, onP
     : profile.role === 'truck' ? 'xe tải'
     : profile.role === 'bus' ? 'xe buýt'
     : 'xe'
+
+  // Tên người chơi dùng cho chứng nhận + bảng xếp hạng học đường.
+  // Ưu tiên tên đã lưu trước đó, fallback sang tên phòng lớp học (nếu có).
+  const [playerName, setPlayerNameState] = useState(() => getPlayerName(profile.roomName))
+  const savedToBoardRef = useRef(false)
+
+  // Chỉ ghi danh bảng xếp hạng khi có tên thật hợp lệ (≥ 2 ký tự, đã trim).
+  // Nếu bỏ trống → không lưu điểm lên bảng (điểm vẫn hiển thị trong báo cáo).
+  useEffect(() => {
+    if (savedToBoardRef.current) return
+    const trimmed = playerName.trim()
+    if (trimmed.length < 2) return
+    savedToBoardRef.current = true
+    setPlayerName(trimmed)
+    saveScore({
+      score: stats.score,
+      role: profile.role,
+      mapId: profile.mapId,
+      exam: profile.exam === true,
+      name: trimmed,
+      date: Date.now(),
+      timeSeconds: Math.round(stats.durationSeconds),
+    })
+  }, [playerName, stats, profile])
 
   return (
     <div className="absolute inset-0 z-40 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm">
@@ -481,7 +505,9 @@ export function ReportModal({ stats, profile, coach, examPassed, examStreak, onP
           </section>
         )}
 
-        {(stats.score >= 80 || examPassed) && <CertificatePanel stats={stats} profile={profile} examPassed={examPassed} />}
+        {(stats.score >= 80 || examPassed) && (
+          <CertificatePanel stats={stats} profile={profile} examPassed={examPassed} name={playerName} onNameChange={setPlayerNameState} />
+        )}
 
         <section className="mt-6 rounded-3xl border border-slate-800 bg-slate-900/70 p-5">
           <div className="flex items-center gap-2 font-bold text-slate-200">

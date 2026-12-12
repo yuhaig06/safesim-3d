@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { BookOpen, CheckCircle2, ChevronLeft, ChevronRight, Clock3, GraduationCap, RotateCcw, ShieldAlert, X, XCircle } from 'lucide-react'
 import { theoryQuestions, type TheoryQuestion } from '../data/theoryQuestions'
+import { SignIllustration } from './SignIllustrations'
 
 interface TheoryExamModalProps {
   onClose: () => void
@@ -12,6 +13,14 @@ type Mode = 'select' | 'exam' | 'review' | 'result'
 const EXAM_COUNT = 25
 const EXAM_SECONDS = 19 * 60
 const PASS_SCORE = 21
+
+/** Ma trận bốc đề chuẩn Cục CSGT: tỷ lệ cố định theo nhóm câu hỏi */
+const EXAM_MATRIX: { category: string; count: number }[] = [
+  { category: 'Khái niệm & Quy tắc', count: 10 },
+  { category: 'Biển báo QCVN41', count: 7 },
+  { category: 'Tình huống sa hình', count: 7 },
+]
+const EXAM_CRITICAL_COUNT = 1
 
 function shuffle<T>(items: T[]): T[] {
   const arr = [...items]
@@ -28,6 +37,26 @@ function formatTime(total: number) {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
 }
 
+/** Xáo trộn vị trí các đáp án sai, đặt đáp án đúng vào vị trí `correctPos` */
+function shuffleOptionsAt(question: TheoryQuestion, correctPos: number): TheoryQuestion {
+  if (question.options.length !== 4) return shuffleOptions(question)
+  const wrongOptions = shuffle(question.options.filter((_, i) => i !== question.answer))
+  const options = [...wrongOptions]
+  options.splice(correctPos, 0, question.options[question.answer])
+  return { ...question, options, answer: correctPos }
+}
+
+/** Xáo trộn ngẫu nhiên thứ tự đáp án A/B/C/D và cập nhật lại index đáp án đúng */
+function shuffleOptions(question: TheoryQuestion): TheoryQuestion {
+  const order = question.options.map((_, i) => i)
+  const shuffled = shuffle(order)
+  return {
+    ...question,
+    options: shuffled.map((i) => question.options[i]),
+    answer: shuffled.indexOf(question.answer),
+  }
+}
+
 export function TheoryExamModal({ onClose }: TheoryExamModalProps) {
   const [mode, setMode] = useState<Mode>('select')
   const [examQuestions, setExamQuestions] = useState<TheoryQuestion[]>([])
@@ -36,10 +65,11 @@ export function TheoryExamModal({ onClose }: TheoryExamModalProps) {
   const [timeLeft, setTimeLeft] = useState(EXAM_SECONDS)
 
   const [reviewIndex, setReviewIndex] = useState(0)
-  const [reviewAnswers, setReviewAnswers] = useState<(number | null)[]>(() => theoryQuestions.map(() => null))
+  const [reviewQuestions, setReviewQuestions] = useState<TheoryQuestion[]>(() => theoryQuestions.map(shuffleOptions))
+  const [reviewAnswers, setReviewAnswers] = useState<(number | null)[]>(() => reviewQuestions.map(() => null))
 
   const currentExamQuestion = examQuestions[examIndex]
-  const currentReviewQuestion = theoryQuestions[reviewIndex]
+  const currentReviewQuestion = reviewQuestions[reviewIndex]
 
   const examResults = useMemo(() => {
     return examQuestions.map((question, i) => ({
@@ -54,8 +84,8 @@ export function TheoryExamModal({ onClose }: TheoryExamModalProps) {
   const passed = examResults.length > 0 && score >= PASS_SCORE && criticalFails.length === 0
 
   const reviewCorrect = useMemo(
-    () => reviewAnswers.reduce<number>((acc, a, i) => acc + (a === theoryQuestions[i].answer ? 1 : 0), 0),
-    [reviewAnswers],
+    () => reviewAnswers.reduce<number>((acc, a, i) => acc + (a === reviewQuestions[i].answer ? 1 : 0), 0),
+    [reviewAnswers, reviewQuestions],
   )
   const reviewAnswered = reviewAnswers.filter((a) => a !== null).length
 
@@ -76,17 +106,43 @@ export function TheoryExamModal({ onClose }: TheoryExamModalProps) {
   }, [mode])
 
   const startExam = () => {
-    const picked = shuffle(theoryQuestions).slice(0, EXAM_COUNT)
-    setExamQuestions(picked)
+    // Ma trận bốc đề: 10 quy tắc + 7 biển báo + 7 sa hình + 1 câu điểm liệt
+    const pickedIds = new Set<string>()
+    const picked: TheoryQuestion[] = []
+    for (const { category, count } of EXAM_MATRIX) {
+      const pool = shuffle(theoryQuestions.filter((item) => item.category === category && !pickedIds.has(item.id)))
+      for (const item of pool.slice(0, count)) {
+        picked.push(item)
+        pickedIds.add(item.id)
+      }
+    }
+    for (const item of shuffle(theoryQuestions.filter((q) => q.critical && !pickedIds.has(q.id))).slice(0, EXAM_CRITICAL_COUNT)) {
+      picked.push(item)
+      pickedIds.add(item.id)
+    }
+    // Đủ EXAM_COUNT câu — fallback lấy ngẫu nhiên nếu nhóm nào thiếu dữ liệu
+    if (picked.length < EXAM_COUNT) {
+      for (const item of shuffle(theoryQuestions.filter((q) => !pickedIds.has(q.id)))) {
+        if (picked.length >= EXAM_COUNT) break
+        picked.push(item)
+        pickedIds.add(item.id)
+      }
+    }
+    // Phân bổ đều đáp án đúng ở cả 4 vị trí A/B/C/D
+    const correctPositions = shuffle([0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0])
+    const exam = shuffle(picked).map((item, i) => shuffleOptionsAt(item, correctPositions[i] ?? 0))
+    setExamQuestions(exam)
     setExamIndex(0)
-    setAnswers(picked.map(() => null))
+    setAnswers(exam.map(() => null))
     setTimeLeft(EXAM_SECONDS)
     setMode('exam')
   }
 
   const startReview = () => {
+    const bank = theoryQuestions.map(shuffleOptions)
+    setReviewQuestions(bank)
     setReviewIndex(0)
-    setReviewAnswers(theoryQuestions.map(() => null))
+    setReviewAnswers(bank.map(() => null))
     setMode('review')
   }
 
@@ -140,7 +196,7 @@ export function TheoryExamModal({ onClose }: TheoryExamModalProps) {
               <p className="text-[11px] text-slate-400">
                 {mode === 'select' && `Ngân hàng ${theoryQuestions.length} câu hỏi sát hạch CSGT`}
                 {mode === 'exam' && `Đề thi thử — Câu ${examIndex + 1}/${examQuestions.length}`}
-                {mode === 'review' && `Ôn tập — Câu ${reviewIndex + 1}/${theoryQuestions.length}`}
+                {mode === 'review' && `Ôn tập — Câu ${reviewIndex + 1}/${reviewQuestions.length}`}
                 {mode === 'result' && 'Kết quả bài thi'}
               </p>
             </div>
@@ -185,8 +241,8 @@ export function TheoryExamModal({ onClose }: TheoryExamModalProps) {
                     <GraduationCap className="h-5 w-5" /> Thi Thử Đề Chuẩn
                   </span>
                   <span className="mt-2 text-xs leading-5 text-slate-400">
-                    Rút ngẫu nhiên {EXAM_COUNT} câu trong ngân hàng • thời gian {Math.floor(EXAM_SECONDS / 60)} phút •
-                    Đạt khi ≥ {PASS_SCORE}/{EXAM_COUNT} điểm và không sai câu điểm liệt.
+                    Bốc đề {EXAM_COUNT} câu đúng tỷ lệ chuẩn Cục CSGT: 10 quy tắc • 7 biển báo • 7 sa hình • 1 điểm liệt •
+                    thời gian {Math.floor(EXAM_SECONDS / 60)} phút • Đạt khi ≥ {PASS_SCORE}/{EXAM_COUNT} điểm và không sai câu điểm liệt.
                   </span>
                 </button>
                 <button
@@ -219,6 +275,11 @@ export function TheoryExamModal({ onClose }: TheoryExamModalProps) {
                   </span>
                 )}
               </div>
+              {currentExamQuestion.illustration && (
+                <div className="flex justify-center rounded-2xl border border-slate-800 bg-slate-900/60 p-3">
+                  <SignIllustration name={currentExamQuestion.illustration} />
+                </div>
+              )}
               <h3 className="text-lg font-bold leading-7 text-white">{currentExamQuestion.question}</h3>
               <div className="grid gap-2">
                 {currentExamQuestion.options.map((option, i) => (
@@ -289,9 +350,14 @@ export function TheoryExamModal({ onClose }: TheoryExamModalProps) {
                   </span>
                 )}
                 <span className="rounded-full bg-violet-400/10 px-3 py-1 text-violet-300 ring-1 ring-violet-300/30">
-                  {reviewIndex + 1}/{theoryQuestions.length}
+                  {reviewIndex + 1}/{reviewQuestions.length}
                 </span>
               </div>
+              {currentReviewQuestion.illustration && (
+                <div className="flex justify-center rounded-2xl border border-slate-800 bg-slate-900/60 p-3">
+                  <SignIllustration name={currentReviewQuestion.illustration} />
+                </div>
+              )}
               <h3 className="text-lg font-bold leading-7 text-white">{currentReviewQuestion.question}</h3>
               <div className="grid gap-2">
                 {currentReviewQuestion.options.map((option, i) => {
@@ -338,12 +404,12 @@ export function TheoryExamModal({ onClose }: TheoryExamModalProps) {
                   <ChevronLeft className="h-4 w-4" /> Câu trước
                 </button>
                 <div className="text-xs text-slate-400">
-                  Đã trả lời {reviewAnswered}/{theoryQuestions.length} • đúng {reviewCorrect}
+                  Đã trả lời {reviewAnswered}/{reviewQuestions.length} • đúng {reviewCorrect}
                 </div>
-                {reviewIndex < theoryQuestions.length - 1 ? (
+                {reviewIndex < reviewQuestions.length - 1 ? (
                   <button
                     type="button"
-                    onClick={() => setReviewIndex((i) => Math.min(theoryQuestions.length - 1, i + 1))}
+                    onClick={() => setReviewIndex((i) => Math.min(reviewQuestions.length - 1, i + 1))}
                     className="flex items-center gap-1 rounded-xl bg-sky-400 px-5 py-2 text-sm font-black text-sky-950 transition hover:bg-sky-300"
                   >
                     Câu tiếp <ChevronRight className="h-4 w-4" />
@@ -385,23 +451,65 @@ export function TheoryExamModal({ onClose }: TheoryExamModalProps) {
               )}
 
               <div className="rounded-2xl border border-slate-700 bg-slate-900/60 p-4">
-                <div className="mb-2 text-sm font-bold text-slate-200">Chi tiết từng câu</div>
-                <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
+                <div className="mb-2 text-sm font-bold text-slate-200">Chi tiết từng câu ({examResults.length}/{EXAM_COUNT})</div>
+                <div className="max-h-96 space-y-3 overflow-y-auto pr-1">
                   {examResults.map((r, i) => (
-                    <div key={i} className={`rounded-xl border px-3 py-2 text-xs leading-5 ${r.correct ? 'border-emerald-300/25 bg-emerald-400/5 text-slate-300' : 'border-rose-300/30 bg-rose-500/10 text-slate-300'}`}>
+                    <div
+                      key={i}
+                      className={`rounded-xl border px-3 py-3 text-xs leading-5 ${
+                        r.correct ? 'border-emerald-300/25 bg-emerald-400/5 text-slate-300' : 'border-rose-300/30 bg-rose-500/10 text-slate-300'
+                      }`}
+                    >
                       <div className="flex items-start gap-2">
                         {r.correct ? (
                           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
                         ) : (
                           <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-300" />
                         )}
-                        <div>
-                          <span className="font-semibold">Câu {i + 1}.</span> {r.question.question}
-                          {!r.correct && (
-                            <div className="mt-1 text-rose-200/90">
-                              Đáp án đúng: {String.fromCharCode(65 + r.question.answer)}. {r.question.options[r.question.answer]}
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                            <span>Câu {i + 1}</span>
+                            <span className="rounded-full bg-slate-800 px-2 py-0.5 normal-case text-slate-300">{r.question.category}</span>
+                            {r.question.critical && (
+                              <span className="rounded-full bg-rose-500/15 px-2 py-0.5 normal-case text-rose-300 ring-1 ring-rose-300/40">
+                                Điểm liệt
+                              </span>
+                            )}
+                          </div>
+                          <div className="mt-1 font-semibold text-slate-100">{r.question.question}</div>
+                          {r.question.illustration && (
+                            <div className="my-2 flex justify-center rounded-xl border border-slate-800 bg-slate-950/60 p-2">
+                              <SignIllustration name={r.question.illustration} className="h-20 w-20" />
                             </div>
                           )}
+                          <div className="mt-2 space-y-1">
+                            {r.question.options.map((option, optionIndex) => {
+                              const isCorrect = optionIndex === r.question.answer
+                              const isPicked = optionIndex === r.picked
+                              return (
+                                <div
+                                  key={optionIndex}
+                                  className={`flex items-start gap-2 rounded-lg px-2.5 py-1.5 text-[11px] leading-5 ${
+                                    isCorrect
+                                      ? 'bg-emerald-400/10 text-emerald-100 ring-1 ring-emerald-300/30'
+                                      : isPicked
+                                        ? 'bg-rose-500/10 text-rose-100 ring-1 ring-rose-300/30'
+                                        : 'text-slate-400'
+                                  }`}
+                                >
+                                  <span className="shrink-0 font-bold">{String.fromCharCode(65 + optionIndex)}.</span>
+                                  <span className="flex-1">{option}</span>
+                                  {isPicked && <span className="shrink-0 font-bold text-sky-300">Bạn chọn</span>}
+                                  {isCorrect && <span className="shrink-0 font-bold text-emerald-300">Đáp án đúng</span>}
+                                </div>
+                              )
+                            })}
+                          </div>
+                          <div className="mt-2 rounded-lg border border-sky-300/15 bg-sky-400/5 p-2.5 text-[11px] leading-5 text-slate-300">
+                            <span className="font-bold text-sky-200">Giải thích: </span>
+                            {r.question.explain}
+                            {r.question.law && <div className="mt-1 font-semibold text-amber-200/90">{r.question.law}</div>}
+                          </div>
                         </div>
                       </div>
                     </div>

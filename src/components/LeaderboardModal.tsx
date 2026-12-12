@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
-import { Medal, Share2, Trophy, X } from 'lucide-react'
+import { Medal, Share2, Trash2, Trophy, X } from 'lucide-react'
 import { MAP_LIST } from '../data/maps'
 import { roleLabels } from '../game/content'
-import { loadScores, type ScoreEntry } from '../services/leaderboard'
+import { clearScores, loadScores, type ScoreEntry } from '../services/leaderboard'
 import type { MapId } from '../game/types'
 
 interface LeaderboardModalProps {
@@ -12,12 +12,13 @@ interface LeaderboardModalProps {
 const rankMedals = ['🥇', '🥈', '🥉']
 
 export function LeaderboardModal({ onClose }: LeaderboardModalProps) {
-  const [scores] = useState<ScoreEntry[]>(() => loadScores())
+  const [scores, setScores] = useState<ScoreEntry[]>(() => loadScores())
   const [shared, setShared] = useState(false)
+  const [confirmClear, setConfirmClear] = useState(false)
   const best = useMemo(() => scores[0], [scores])
 
   const shareText = best
-    ? `🏆 SafeSim 3D — ${roleLabels[best.role]} • ${MAP_LIST.find((m) => m.id === best.mapId)?.title ?? best.mapId} • ${best.score} điểm an toàn${best.exam ? ' • ĐỖ SÁT HẠCH' : ''}`
+    ? `🏆 SafeSim 3D — ${roleLabels[best.role]} • ${MAP_LIST.find((m) => m.id === best.mapId)?.title ?? best.mapId} • ${best.score}đ${best.exam ? ' • ĐỖ SÁT HẠCH' : ''}`
     : '🏆 SafeSim 3D — mô phỏng an toàn giao thông Việt Nam'
 
   const handleShare = async () => {
@@ -38,6 +39,17 @@ export function LeaderboardModal({ onClose }: LeaderboardModalProps) {
     }
   }
 
+  const handleClear = () => {
+    if (!confirmClear) {
+      setConfirmClear(true)
+      window.setTimeout(() => setConfirmClear(false), 3000)
+      return
+    }
+    clearScores()
+    setScores([])
+    setConfirmClear(false)
+  }
+
   return (
     <div className="absolute inset-0 z-40 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm">
       <div className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-slate-700 bg-slate-950/95 p-6 text-slate-100 shadow-2xl">
@@ -54,18 +66,33 @@ export function LeaderboardModal({ onClose }: LeaderboardModalProps) {
           </button>
         </div>
 
-        <button
-          type="button"
-          onClick={handleShare}
-          className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl border border-sky-300/40 bg-sky-500/15 px-4 py-3 text-sm font-bold text-sky-200 transition hover:bg-sky-500/25"
-        >
-          <Share2 className="h-4 w-4" /> {shared ? 'Đã sao chép!' : 'Chia sẻ thành tích'}
-        </button>
+        <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+          <button
+            type="button"
+            onClick={handleShare}
+            className="flex flex-1 items-center justify-center gap-2 rounded-2xl border border-sky-300/40 bg-sky-500/15 px-4 py-3 text-sm font-bold text-sky-200 transition hover:bg-sky-500/25"
+          >
+            <Share2 className="h-4 w-4" /> {shared ? 'Đã sao chép!' : 'Chia sẻ thành tích'}
+          </button>
+          {scores.length > 0 && (
+            <button
+              type="button"
+              onClick={handleClear}
+              className={`flex items-center justify-center gap-2 rounded-2xl border px-4 py-3 text-sm font-bold transition ${
+                confirmClear
+                  ? 'border-rose-300/60 bg-rose-500/25 text-rose-100'
+                  : 'border-slate-600 bg-slate-900/70 text-slate-300 hover:border-rose-300/40 hover:text-rose-200'
+              }`}
+            >
+              <Trash2 className="h-4 w-4" /> {confirmClear ? 'Xác nhận xóa?' : 'Xóa lịch sử'}
+            </button>
+          )}
+        </div>
 
         {scores.length === 0 ? (
           <div className="mt-6 rounded-2xl border border-slate-800 bg-slate-900/70 p-6 text-center text-sm text-slate-400">
             <Medal className="mx-auto mb-2 h-8 w-8 text-slate-600" />
-            Chưa có điểm nào — hoàn thành một chặng mô phỏng để ghi danh bảng vàng!
+            Chưa có điểm nào — hoàn thành một chặng mô phỏng kèm tên người chơi để ghi danh bảng vàng!
           </div>
         ) : (
           <div className="mt-5 grid gap-2">
@@ -79,7 +106,7 @@ export function LeaderboardModal({ onClose }: LeaderboardModalProps) {
                 <span className="w-8 text-center text-lg font-black">{index < 3 ? rankMedals[index] : index + 1}</span>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <span className="truncate font-bold text-white">{entry.name || 'Người chơi'}</span>
+                    <span className="truncate font-bold text-white">{entry.name}</span>
                     {entry.exam && <span className="rounded-full bg-emerald-400/20 px-2 py-0.5 text-[10px] font-bold text-emerald-300">ĐỖ SÁT HẠCH</span>}
                   </div>
                   <div className="mt-0.5 text-xs text-slate-400">
@@ -87,7 +114,12 @@ export function LeaderboardModal({ onClose }: LeaderboardModalProps) {
                     {new Date(entry.date).toLocaleDateString('vi-VN')}
                   </div>
                 </div>
-                <span className={`text-xl font-black ${index === 0 ? 'text-amber-300' : 'text-slate-200'}`}>{entry.score}</span>
+                <div className="text-right">
+                  <span className={`block text-xl font-black ${index === 0 ? 'text-amber-300' : 'text-slate-200'}`}>{entry.score}đ</span>
+                  {typeof entry.timeSeconds === 'number' && entry.timeSeconds > 0 && (
+                    <span className="text-[11px] font-semibold text-slate-400">{Math.round(entry.timeSeconds)}s</span>
+                  )}
+                </div>
               </div>
             ))}
           </div>

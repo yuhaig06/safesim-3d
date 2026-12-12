@@ -8,7 +8,6 @@ import { SafeSimScene, type ReplayData } from './scene/SafeSimScene'
 import { getMap } from './data/maps'
 import { LeaderboardModal } from './components/LeaderboardModal'
 import { analyzeRound, type PracticeSuggestion } from './services/aiCoach'
-import { saveScore } from './services/leaderboard'
 import { saveSession } from './services/sessionStats'
 import { roleLabels } from './game/content'
 const AnalyticsDashboard = lazy(() =>
@@ -167,14 +166,6 @@ export default function Game() {
         telemetry: stats.telemetry,
       })
       if (profile) {
-        saveScore({
-          score: scoreRef.current,
-          role: profile.role,
-          mapId: profile.mapId,
-          exam: profile.exam === true,
-          name: '',
-          date: Date.now(),
-        })
         saveSession({
           date: Date.now(),
           score: scoreRef.current,
