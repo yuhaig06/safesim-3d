@@ -742,10 +742,11 @@ function checkTriggersAndFinish(state: SimState, events: SimEvent[]) {
     }
   }
 
+  // Kéo dài chặng: kết thúc khi quãng đường >= 500m HOẶC thời gian >= 90 giây
   const finished =
     state.role === 'pedestrian'
-      ? p.z <= -7.2 && Math.abs(p.x - 8) < 4.5
-      : p.z <= -25.2
+      ? (p.z <= -7.2 && Math.abs(p.x - 8) < 4.5) || state.stats.distanceMeters >= 500 || state.time >= 90
+      : p.z <= -25.2 || state.stats.distanceMeters >= 500 || state.time >= 90
   if (finished && !state.finishLatched) {
     state.finishLatched = true
     state.finished = true

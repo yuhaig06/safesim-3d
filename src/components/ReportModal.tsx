@@ -287,7 +287,16 @@ export function ReportModal({ stats, profile, coach, examPassed, examStreak, onP
   const dryDistance = brakingDistance(stats.maxSpeedKmh, 4)
   const wetDistance = brakingDistance(stats.maxSpeedKmh, 2)
   const isPedestrian = profile.role === 'pedestrian'
-  const brakingSubject = isPedestrian ? 'người đi bộ' : profile.role === 'bike' ? 'xe đạp' : 'xe'
+  const brakingSubject = isPedestrian ? 'người đi bộ'
+    : profile.role === 'bike' ? 'xe đạp'
+    : profile.role === 'ebike' ? 'xe đạp điện'
+    : profile.role === 'scooter' ? 'xe gắn máy'
+    : profile.role === 'motor125' ? 'xe máy'
+    : profile.role === 'motorBig' ? 'mô tô phân khối lớn'
+    : profile.role === 'car' ? 'ô tô'
+    : profile.role === 'truck' ? 'xe tải'
+    : profile.role === 'bus' ? 'xe buýt'
+    : 'xe'
 
   return (
     <div className="absolute inset-0 z-40 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm">

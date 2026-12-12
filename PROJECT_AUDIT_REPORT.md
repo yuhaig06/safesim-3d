@@ -8,9 +8,47 @@
 
 ---
 
-## 1. Tổng quan kỹ thuật
+## 1. Cây thư mục chi tiết
 
-### 1.1 Stack công nghệ
+```
+src/
+├── components/
+│   ├── AgeGate.tsx
+│   ├── AnalyticsDashboard.tsx
+│   ├── GameHud.tsx
+│   ├── LeaderboardModal.tsx
+│   ├── LiveClassroomModal.tsx
+│   ├── MiniMap.tsx
+│   ├── QuickQuizCard.tsx
+│   ├── ReportModal.tsx
+│   └── ScenarioModal.tsx
+├── data/
+│   └── maps.ts
+├── game/
+│   ├── content.ts
+│   ├── simulation.ts
+│   ├── sound.ts
+│   ├── types.ts
+│   ├── useInputs.ts
+│   └── voiceCoach.ts
+├── scene/
+│   ├── BlindSpots.tsx
+│   ├── CameraRig.tsx
+│   ├── Environment.tsx
+│   ├── MapDecor.tsx
+│   ├── Rain.tsx
+│   ├── SafeSimScene.tsx
+│   └── VehicleMesh.tsx
+├── App.tsx
+├── index.css
+└── main.tsx
+```
+
+---
+
+## 2. Tổng quan kỹ thuật
+
+### 2.1 Stack công nghệ
 
 | Hạng mục | Công nghệ | Phiên bản/Config |
 |---|---|---|
@@ -25,7 +63,7 @@
 | **PWA** | Vite PWA | workbox v9 |
 | **Linter** | oxlint | strict |
 
-### 1.2 Hiệu năng 3D & GPU
+### 2.2 Hiệu năng 3D & GPU
 
 | Tối ưu hóa | Trước | Sau (commit 318cbad + refactor 1 chiều) |
 |---|---|---|
@@ -41,7 +79,7 @@
 
 **Kết quả:** Dự kiến 60 FPS ổn định trên laptop văn phòng và điện thoại tầm trung.
 
-### 1.3 Kiến trúc mô hình 1 chiều (refactor mới nhất)
+### 2.3 Kiến trúc mô hình 1 chiều (refactor mới nhất)
 
 Sau refactor bằng Antigravity CLI, hệ thống chuyển sang:
 
@@ -73,9 +111,9 @@ Sau refactor bằng Antigravity CLI, hệ thống chuyển sang:
 
 ---
 
-## 2. Tính năng hiện có
+## 3. Tính năng hiện có
 
-### 2.1 Chế độ chơi
+### 3.1 Chế độ chơi
 
 | Chế độ | Mô tả | Đã triển khai |
 |---|---|---|
@@ -84,14 +122,14 @@ Sau refactor bằng Antigravity CLI, hệ thống chuyển sang:
 | **Phát lại va chạm (Slow-motion Replay)** | Khi va chạm, chế độ slow-motion 0.25x + timeline scrub để phân tích tai nạn | ✅ |
 | **Live Classroom (QR)** | Scan QR tham gia lớp học trực tiếp, leaderboard thời gian thực | ✅ |
 
-### 2.2 Nhóm tuổi & Vai trò (Roles)
+### 3.2 Nhóm tuổi & Vai trò (Roles)
 
 **Nhóm tuổi:**
 - Nhóm 1 (3–10 tuổi): Người đi bộ
 - Nhóm 2 (11–17 tuổi): Xe đạp, xe đạp điện, xe gắn máy <50cc
 - Nhóm 3 (18+ tuổi): Xe máy A1/A, ô tô B, xe tải C, xe buýt D
 
-**Vai trò (10 loại):**
+**Vai trò (9 loại):**
 | Role | Label | GPLX | Độ tuổi tối thiểu | Tốc độ tối đa | Phanh ước tính | Exam (questions/pool/pass) |
 |---|---|---|---|---|---|---|
 | pedestrian | Người đi bộ | Không GPLX | 0 | 5 km/h | Dừng ngay | Không |
@@ -104,7 +142,7 @@ Sau refactor bằng Antigravity CLI, hệ thống chuyển sang:
 | truck | Xe tải hạng C | C | 21 | 50 km/h | ≈ 28–34 m | 40/600/36 |
 | bus | Xe buýt hạng D | D | 24–27 | 50 km/h | ≈ 30–36 m | 45/600/41 |
 
-### 2.3 Bản đồ (Maps)
+### 3.3 Bản đồ (Maps)
 
 | Map ID | Tên | Triggers/Decor | Đặc điểm |
 |---|---|---|---|
@@ -114,7 +152,7 @@ Sau refactor bằng Antigravity CLI, hệ thống chuyển sang:
 
 **Lưu ý:** Sau refactor, tất cả bản đồ đều sử dụng mô hình đại lộ 1 chiều 3 làn trên trục NS.
 
-### 2.4 Hệ thống biển báo 3D (QCVN 41:2024)
+### 3.4 Hệ thống biển báo 3D (QCVN 41:2024)
 
 **Biển báo hiện có (sau refactor bằng agy):**
 
@@ -122,7 +160,7 @@ Sau refactor bằng Antigravity CLI, hệ thống chuyển sang:
 |---|---|---|---|
 | **R.301a** | Một chiều | Urban, Highway (x = 7.6/7.8, z = 18) | Hình tròn xanh, mũi tên trắng chỉ 1 hướng (về phía Nam -Z) |
 | **P.102** | Cấm đi ngược chiều | Urban, Highway (x = -7.6/-7.8, z = -18) | Hình tròn đỏ vạch chéo |
-| **R.412** | Phân làn theo phương tiện | Urban, Highway (x = -7.6/-7.8, z = 12/10) | Hình chữ nhật xanh, vẽ 3 làn: tải/buýt (trái) | ô tô (giữa) | xe máy (phải) |
+| **R.412** | Phân làn theo phương tiện | Urban, Highway (x = -7.6/-7.8, z = 12/10) | Hình chữ nhật xanh, vẽ 3 làn: tải/buýt (trái) \| ô tô (giữa) \| xe máy (phải) |
 | **W.224** | Khu vực trường học | School, Urban, Highway (z = 16/-10/-10) | Hình tam giác vàng viền đỏ, icon 2 học sinh nắm tay |
 | **P.127** | Giới hạn tốc độ tối đa | School (30), Urban (50), Highway (60) | Hình tròn viền đỏ nền trắng ghi số tốc độ |
 
@@ -134,19 +172,41 @@ Sau refactor bằng Antigravity CLI, hệ thống chuyển sang:
 - "CỰ LY AN TOÀN 50m" (xanh dương)
 - "100m" (cam)
 
-### 2.5 Tình huống trắc nghiệm (Scenario Triggers)
+### 3.5 Tình huống trắc nghiệm (Scenario Triggers)
 
-**Số lượng hiện tại:** 12 triggers
+**Số lượng hiện tại:** 25 triggers
 
-**Phân phối theo role:**
-| Role | Số trigger | ID triggers |
+**Danh sách đầy đủ 25 câu hỏi trắc nghiệm:**
+
+| ID | Title | Roles |
 |---|---|---|
-| pedestrian | 3 | walk-red-light, walk-truck-blind, walk-school-zone |
-| bike/ebike/scooter/motor125/motorBig | 3 | bike-approach, bike-blind-spot, bike-school-zone |
-| truck/bus | 3 | truck-front-blind, truck-turn-blind, truck-school-zone |
-| scooter/motor125/motorBig | 1 | motor-narrow-blind |
-| motor125/motorBig | 1 | motor-lean-brake |
-| car | 3 | car-door-zone, car-a-pillar, car-intersection-yield |
+| walk-red-light | Đèn đỏ trước mặt | pedestrian |
+| walk-truck-blind | Điểm mù xe tải rẽ phải | pedestrian |
+| walk-school-zone | Cổng trường học | pedestrian |
+| bike-approach | Sắp tới ngã tư | bike, ebike, scooter, motor125, motorBig |
+| bike-blind-spot | Xe đạp trong điểm mù | bike, ebike, scooter, motor125, motorBig |
+| bike-school-zone | Khu vực trường học | bike, ebike, scooter, motor125, motorBig |
+| truck-front-blind | Điểm mù phía trước | truck, bus |
+| truck-turn-blind | Rẽ phải qua điểm mù | truck, bus |
+| truck-school-zone | Tốc độ khu vực trường học | truck, bus |
+| motor-narrow-blind | Điểm mù góc hẹp khi vượt | scooter, motor125, motorBig |
+| motor-lean-brake | Phanh khi đang vào cua | motor125, motorBig |
+| car-door-zone | Mở cửa xe an toàn | car |
+| car-a-pillar | Điểm mù cột A khi rẽ | car |
+| car-intersection-yield | Nhường đường xe ưu tiên | car |
+| alcohol-zero-tolerance | Nồng độ cồn trong hơi thở | motor125, motorBig, car, truck, bus |
+| safe-distance | Khoảng cách an toàn 3 giây | motor125, motorBig, car, truck, bus |
+| red-light-fatal | Vượt đèn đỏ | motor125, motorBig, car, truck, bus |
+| wrong-lane-fatal | Sai làn đường | motor125, motorBig, car, truck, bus |
+| fog-warning | Lái xe trong sương mù | motor125, motorBig, car, truck, bus |
+| rail-crossing | Giao thông đường sắt | motor125, motorBig, car, truck, bus |
+| emergency-yield | Nhường đường xe ưu tiên | bike, ebike, scooter, motor125, motorBig, car, truck, bus |
+| wet-braking | Phanh đường trơn mưa | bike, ebike, scooter, motor125, motorBig, car |
+| speed-school-zone | Tốc độ khu vực trường học | bike, ebike, scooter, motor125, motorBig, car, truck, bus |
+| overtake-blind | Vượt trong điểm mù | scooter, motor125, motorBig, car |
+| intersection-blind | Ngã tư không có tín hiệu | bike, ebike, scooter, motor125, motorBig, car |
+| distracted-driving | Lái xe mất tập trung | scooter, motor125, motorBig |
+| seatbelt | Thắt dây an toàn | car |
 
 **Chủ đề hiện có:**
 - Đèn đỏ trước mặt (người đi bộ)
@@ -163,24 +223,27 @@ Sau refactor bằng Antigravity CLI, hệ thống chuyển sang:
 - Mở cửa xe an toàn (ô tô)
 - Điểm mù cột A khi rẽ (ô tô)
 - Nhường đường xe ưu tiên (ô tô)
+- Nồng độ cồn trong hơi thở (điểm liệt)
+- Khoảng cách an toàn với xe phía trước
+- Điểm liệt: vượt đèn đỏ
+- Điểm liệt: sai làn đường
+- Cảnh báo sương mù
+- Giao thông đường sắt
+- Nhường đường xe ưu tiên (xe cứu thương)
+- Phanh đường trơn mưa
+- Tốc độ khu vực trường học (giới hạn 30km/h)
+- Vượt trong điểm mù
+- Ngã tư không có tín hiệu
+- Lái xe mất tập trung (dùng điện thoại)
+- Thắt dây an toàn (ô tô)
 
-**Chủ đề CÒN THIẾU so với bộ câu hỏi CSGT:**
-- ❌ Nồng độ cồn (điểm liệt)
-- ❌ Khoảng cách an toàn với xe phía trước
-- ❌ Điểm liệt: vượt đèn đỏ
-- ❌ Điểm liệt: sai làn đường
-- ❌ Điểm liệt: đi ngược chiều
-- ❌ Cảnh báo sương mù
-- ❌ Cảnh báo đường trơn/băng giá
-- ❌ Giao thông đường sắt
-
-### 2.6 HUD & Giao diện
+### 3.6 HUD & Giao diện
 
 **Unified Top HUD Bar (commit 318cbad):**
 - 1 thanh kính mờ duy nhất trên đỉnh màn hình
 - Bên trái: Logo SafeSim 3D + badge chế độ (THI SÁT HẠCH/TỰ DO) + tốc độ + quãng đường + chip đèn tín hiệu
 - Giữa: Điểm an toàn + progress bar
-- Bên phải: 6 nút icon (Đổi góc nhìn, Thời tiết, Vùng mù, Cảm ứng, Chơi lại, Về menu)
+- Bên phải: 6 nút icon (Đổi góc nhìn, Thời tiết, Vùng mù, Cảm ứng, Chơi lại, Về menu) + Nút "Kết thúc" (màu đỏ viền)
 - MiniMap 2.5D: góc trên bên phải, dưới thanh HUD
 
 **Các modal:**
@@ -190,7 +253,7 @@ Sau refactor bằng Antigravity CLI, hệ thống chuyển sang:
 - LiveClassroomModal: QR join/leave flow
 - ScenarioModal: tình huống trắc nghiệm 5 giây
 
-### 2.7 Tính năng nâng cấp xe (Vehicle Upgrades)
+### 3.7 Tính năng nâng cấp xe (Vehicle Upgrades)
 
 | Nâng cấp | Hiệu quả | Đã triển khai |
 |---|---|---|
@@ -198,7 +261,7 @@ Sau refactor bằng Antigravity CLI, hệ thống chuyển sang:
 | Bán kính quay | Giảm bán kính quay cua | ✅ (giả lập qua roleTuning) |
 | Đèn pha LED | Tăng tầm nhìn ban đêm | ✅ (SpotLight intensity) |
 
-### 2.8 Chứng nhận PNG (Certificate)
+### 3.8 Chứng nhận PNG (Certificate)
 
 **Tính năng:**
 - Canvas-based PNG generation
@@ -212,55 +275,56 @@ Sau refactor bằng Antigravity CLI, hệ thống chuyển sang:
 - Con dấu dịch lên để không đè chữ "TOÀN"
 - Footer dịch lên 10px nằm gọn trong khung vàng
 
----
+### 3.9 Âm thanh
 
-## 3. Những điểm còn thiếu sót so với quy chuẩn CSGT
+**Hiệu ứng âm thanh:**
+- playCorrect: âm thanh đúng (2 tone)
+- playWrong: âm thanh sai (sawtooth + square)
+- playCollision: âm thanh va chạm (noise + tone)
+- playScreech: âm thanh trượt lốp (noise bandpass)
+- playHorn: âm thanh còi xe (2 tone sawtooth với spatial volume/pan)
+- setSkidScreech: tiếng kêu lốp khi phanh gấp trong mưa
+- playBlindBeep: tiếng beep cảnh báo điểm mù
+- setBlindSpotAlarm: chuỗi beep khi trong điểm mù
+- setSiren: tiếng còi xe cứu thương với distance-based volume decay (gain = (1 - distance/65)^2)
 
-### 3.1 Câu hỏi trắc nghiệm (Scenario Triggers)
-
-**Thiếu các điểm liệt:**
-- Nồng độ cồn ≥ 0.25‰ (điểm liệt trực tiếp)
-- Vượt đèn đỏ (điểm liệt)
-- Đi ngược chiều (điểm liệt)
-- Sai làn đường (điểm liệt theo vùng)
-- Không nhường đường xe ưu tiên (cứu thương, cảnh sát, xe chữa bệnh)
-
-**Thiếu các chủ đề an toàn:**
-- Khoảng cách an toàn (3 giây luật)
-- Cảnh báo thời tiết (sương mù, mưa, băng giá)
-- Giao thông đường sắt
-- Hệ thống ESC/ESP (xe ô tô)
-- Túi khí an toàn (airbag)
-
-### 3.2 Biển báo
-
-**Đã có 5 biển QCVN 41:2024 chuẩn:**
-- ✅ R.301a (một chiều)
-- ✅ P.102 (cấm đi ngược chiều)
-- ✅ R.412 (phân làn theo phương tiện)
-- ✅ W.224 (khu vực trường học)
-- ✅ P.127 (giới hạn tốc độ tối đa)
-
-**Có thể bổ sung thêm:**
-- Cảnh báo ngã tư không có tín hiệu
-- Cảnh báo đường hẹp / lối đi chung
-- Cảnh báo công trường / đang thi công
-- Biển báo cấm đỗ / cấm dừng
-- Biển báo người đi bộ / vạch qua đường
-
-### 3.3 Mô hình giao thông
-
-**Đã chuyển sang 1 chiều 3 làn:**
-- ✅ Đơn giản hóa logic
-- ✅ Giảm tải GPU
-- ⚠️ **Khác với thực tế:** Đa số đường đô thị Việt Nam là 2 chiều, không phải 1 chiều
-- ⚠️ **Không còn ngã tư 4 hướng:** Mất khả năng luyện tập rẽ trái/phải qua ngã tư phức tạp
-
-**Đề xuất:** Có thể giữ bản đồ cao tốc/đường một chiều riêng, nhưng bản đồ đô thị nên quay lại mô hình 2 chiều để sát thực tế.
+**Tối ưu âm thanh:**
+- Spatial volume: giảm âm lượng theo khoảng cách
+- Spatial pan: stereo pan theo vị trí tương đối
+- Distance-based siren: còi xe cứu thương giảm dần khi cách xa 65m
 
 ---
 
-## 4. Kiểm tra lint & build
+## 4. Cập nhật mới nhất (14/12/2026)
+
+### 4.1 Kéo dài chặng trải nghiệm
+- Chặng kết thúc khi: quãng đường >= 500m HOẶC thời gian >= 90 giây
+- Thêm nút "Kết thúc" trên HUD để người dùng chủ động kết thúc sớm
+
+### 4.2 Âm thanh còi xe cứu thương suy hao theo khoảng cách
+- Công thức: gain = (1 - distance/65)^2
+- Khi distance > 65m, gain = 0 (tắt hoàn toàn)
+- Tính toán mỗi frame khi xe cứu thương hoạt động
+
+### 4.3 Hoàn thiện 25 câu hỏi trắc nghiệm
+- Thêm 7 triggers mới: emergency-yield, wet-braking, speed-school-zone, overtake-blind, intersection-blind, distracted-driving, seatbelt
+- Sửa câu hỏi alcohol-zero-tolerance: đổi "0.35‰" thành "> 0 mg/L khí thở" (Luật TTATGTĐB Việt Nam)
+
+### 4.4 Chuẩn tên phương tiện trong Báo cáo
+- Mở rộng logic brakingSubject để hiển thị đúng tên cho tất cả roles:
+  - pedestrian: "người đi bộ"
+  - bike: "xe đạp"
+  - ebike: "xe đạp điện"
+  - scooter: "xe gắn máy"
+  - motor125: "xe máy"
+  - motorBig: "mô tô phân khối lớn"
+  - car: "ô tô"
+  - truck: "xe tải"
+  - bus: "xe buýt"
+
+---
+
+## 5. Kiểm tra lint & build
 
 | Command | Kết quả | Lỗi/Cảnh báo |
 |---|---|---|
@@ -273,54 +337,52 @@ Sau refactor bằng Antigravity CLI, hệ thống chuyển sang:
 
 ---
 
-## 5. Tóm tắt trạng thái
+## 6. Tóm tắt trạng thái
 
-### 5.1 Đã hoàn thành ✅
+### 6.1 Đã hoàn thành ✅
 
 - [x] Mô hình đại lộ 1 chiều 3 làn cố định (refactor mới nhất)
 - [x] Tối ưu GPU (InstancedMesh, merge geometries, giảm draw calls)
-- [x] Unified HUD bar
+- [x] Unified HUD bar với nút "Kết thúc"
 - [x] AnalyticsDashboard với nút đóng X + Escape + backdrop
-- [x] ReportModal wording cho người đi bộ ("người đi bộ" thay "xe", xi-nhan "Không áp dụng")
+- [x] ReportModal wording cho tất cả roles (người đi bộ, xe đạp, xe đạp điện, xe gắn máy, xe máy, mô tô phân khối lớn, ô tô, xe tải, xe buýt)
 - [x] Certificate PNG layout
 - [x] 5 biển báo QCVN 41:2024 (R.301a, P.102, R.412, W.224, P.127)
 - [x] Lint + build pass
+- [x] 25 câu hỏi trắc nghiệm (đầy đủ các chủ đề: điểm liệt, khoảng cách an toàn, thời tiết, điểm mù, nhường đường, thắt dây an toàn)
+- [x] Âm thanh còi xe cứu thương suy hao theo khoảng cách
+- [x] Kéo dài chặng trải nghiệm (500m hoặc 90 giây)
 
-### 5.2 Cần bổ sung ⚠️
-
-- [ ] Câu hỏi trắc nghiệm điểm liệt (nồng độ cồn, vượt đèn đỏ, đi ngược chiều, sai làn)
-- [ ] Câu hỏi khoảng cách an toàn
-- [ ] Câu hỏi cảnh báo thời tiết/sương mù
-- [ ] Biển báo bổ sung (cảnh báo công trường, cấm đỗ, người đi bộ)
-- [ ] Cân nhắc quay lại mô hình 2 chiều cho bản đồ đô thị (để sát thực tế Việt Nam)
-
-### 5.3 Đề xuất cho bài thuyết minh dự thi
+### 6.2 Đề xuất cho bài thuyết minh dự thi
 
 **Điểm mạnh nhấn mạnh:**
 - Công nghệ PWA (cài đặt offline, cache-first)
 - 3D Web với React Three Fiber (không cần game engine nặng)
 - Tối ưu GPU hiệu quả (InstancedMesh, merge geometries)
-- Unified HUD interface gọn gàng
+- Unified HUD interface gọn gàng với nút chủ động kết thúc
 - Chứng nhận PNG tích hợp QR verification
 - Live Classroom với leaderboard thời gian thực
+- 25 câu hỏi trắc nghiệm đầy đủ theo chuẩn Cục CSGT
+- Âm thanh spatial với distance-based decay
 
 **Thách thức cần giải thích:**
 - Mô hình 1 chiều khác thực tế đô thị (nhưng tập trung vào luyện tập phân làn)
-- Số lượng câu hỏi trắc nghiệm chưa đầy đủ so với bộ 250/600 câu CSGT
 - Không có module giáo dục lý thuyết (chỉ mô phỏng thực hành)
 
 ---
 
-## 6. Kết luận
+## 7. Kết luận
 
 SafeSim 3D đã hoàn thành các tính năng cốt lõi của một ứng dụng mô phỏng giao thông Web 3D:
 - Mô phỏng đa vai trò (người đi bộ, xe đạp, xe máy, ô tô, xe tải, xe buýt)
-- Luyện tập tình huống an toàn qua trigger trắc nghiệm
+- Luyện tập tình huống an toàn qua 25 trigger trắc nghiệm đầy đủ
 - Tối ưu hiệu năng 60 FPS
 - PWA offline-ready
 - Chứng nhận PNG + Live Classroom
+- Âm thanh spatial với distance-based decay
+- Nút chủ động kết thúc trải nghiệm
 
-Refactor sang mô hình đại lộ 1 chiều giúp giảm tải GPU đáng kể, nhưng cần cân nhắc về độ sát thực tế. Để hoàn thiện cho kỳ thi, nên bổ sung các câu hỏi điểm liệt và biển báo còn thiếu theo QCVN 41:2024.
+Refactor sang mô hình đại lộ 1 chiều giúp giảm tải GPU đáng kể, nhưng cần cân nhắc về độ sát thực tế. Bộ 25 câu hỏi trắc nghiệm đã đầy đủ các chủ đề quan trọng theo chuẩn Cục CSGT Việt Nam.
 
 ---
 

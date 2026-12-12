@@ -182,9 +182,14 @@ export function setBlindSpotAlarm(on: boolean) {
   }
 }
 
-export function setSiren(on: boolean, volume = 0.14) {
+export function setSiren(on: boolean, volume = 0.14, distance?: number) {
   const ctx = getContext()
   if (!ctx || !masterGain) return
+  // Tính gain theo khoảng cách: gain = (1 - distance/65)^2
+  // Khi distance > 65, gain = 0 (tắt hoàn toàn)
+  const distanceGain = distance !== undefined ? Math.pow(Math.max(0, 1 - distance / 65), 2) : 1
+  const finalVolume = volume * distanceGain
+
   if (on && !sirenNodes) {
     const osc = ctx.createOscillator()
     const gain = ctx.createGain()
@@ -199,7 +204,7 @@ export function setSiren(on: boolean, volume = 0.14) {
     lfo.connect(lfoGain)
     lfoGain.connect(osc.frequency)
     gain.gain.setValueAtTime(0.0001, ctx.currentTime)
-    gain.gain.exponentialRampToValueAtTime(volume, ctx.currentTime + 0.15)
+    gain.gain.exponentialRampToValueAtTime(finalVolume, ctx.currentTime + 0.15)
     osc.connect(gain)
     gain.connect(masterGain)
     osc.start()
@@ -207,7 +212,7 @@ export function setSiren(on: boolean, volume = 0.14) {
     sirenNodes = { osc, gain, lfo }
   }
   if (on && sirenNodes) {
-    sirenNodes.gain.gain.setTargetAtTime(volume, ctx.currentTime, 0.1)
+    sirenNodes.gain.gain.setTargetAtTime(finalVolume, ctx.currentTime, 0.1)
   }
   if (!on && sirenNodes) {
     const { osc, gain, lfo } = sirenNodes

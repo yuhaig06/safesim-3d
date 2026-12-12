@@ -275,7 +275,7 @@ export default function Game() {
           pan: spatialPan(lateral, event.distance),
         })
       } else if (event.type === 'siren') {
-        setSiren(event.inside, spatialVolume(event.distance) * 0.17)
+        setSiren(event.inside, spatialVolume(event.distance) * 0.17, event.distance)
       } else if (event.type === 'ambulance-yield') {
         addScore(15)
         playCorrect()
@@ -495,6 +495,15 @@ export default function Game() {
         examMode={profile.exam === true}
         onRestart={restart}
         onQuit={quitToMenu}
+        onFinish={() => {
+          const currentStats = {
+            distanceMeters: hud.distanceMeters,
+            maxSpeed: hud.speedKmh / 3.6,
+            collisions: 0,
+            redLightViolations: 0,
+          }
+          finishRound(currentStats)
+        }}
       />
 
       {replayActive && (

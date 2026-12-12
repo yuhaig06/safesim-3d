@@ -20,6 +20,7 @@ interface GameHudProps {
   onCycleWeather: () => void
   onRestart: () => void
   onQuit: () => void
+  onFinish?: () => void
 }
 
 const weatherMeta: Record<WeatherMode, { label: string; icon: typeof Sun; iconClass: string }> = {
@@ -87,7 +88,7 @@ function HudIconButton({ title, onClick, active = false, tone = 'sky', children 
   )
 }
 
-export function GameHud({ hud, onInput, onReleaseAll, score, showBlindSpots, canTogglePov, weather, replayActive, isPedestrian, examMode, onToggleBlindSpots, onTogglePov, onCycleWeather, onRestart, onQuit }: GameHudProps) {
+export function GameHud({ hud, onInput, onReleaseAll, score, showBlindSpots, canTogglePov, weather, replayActive, isPedestrian, examMode, onToggleBlindSpots, onTogglePov, onCycleWeather, onRestart, onQuit, onFinish }: GameHudProps) {
   const [coarsePointer, setCoarsePointer] = useState(false)
   const [forceTouch, setForceTouch] = useState(false)
   const [hintVisible, setHintVisible] = useState(true)
@@ -180,6 +181,16 @@ export function GameHud({ hud, onInput, onReleaseAll, score, showBlindSpots, can
             <HudIconButton title={`Touch ${forceTouch ? 'ON' : 'OFF'}`} onClick={() => setForceTouch((value) => !value)} active={forceTouch} tone="emerald">
               <Hand className="h-4 w-4" />
             </HudIconButton>
+            {onFinish && (
+              <button
+                type="button"
+                title="Kết thúc sớm"
+                onClick={onFinish}
+                className="flex h-9 items-center justify-center rounded-xl border border-rose-300/50 bg-rose-500/20 px-3 text-xs font-bold text-rose-200 transition active:scale-95 sm:h-10 hover:bg-rose-500/30"
+              >
+                Kết thúc
+              </button>
+            )}
             <HudIconButton title="Chơi lại" onClick={onRestart}>
               <RotateCcw className="h-4 w-4" />
             </HudIconButton>
