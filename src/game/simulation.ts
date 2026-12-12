@@ -27,18 +27,16 @@ export type AiVehicleType = 'car' | 'truck' | 'bus' | 'motorbike' | 'ambulance'
 export interface AiVehicle {
   id: string
   type: AiVehicleType
-  axis: 'ns' | 'ew'
+  axis: 'ns'
   coord: number
   offset: number
-  dir: 1 | -1
+  dir: 1
   speed: number
   maxSpeed: number
   length: number
   width: number
   color: string
   homeOffset: number
-  laneTarget: number | null
-  laneTimer: number
   stopWindow: { start: number; end: number } | null
   curbOffset: number | null
   lastHornAt: number
@@ -94,7 +92,6 @@ export interface SimState {
   stats: SimStats
   lastCollisionAt: number
   crossedIntersection: boolean
-  crossedIntersectionX: boolean
   inBlindSpot: boolean
   weather: WeatherMode
   map: MapConfig
@@ -121,26 +118,17 @@ export type SimEvent =
 const BASE_CYCLE_SECONDS = 24
 const HISTORY_LIMIT = 240
 
-// Làn đường Việt Nam: làn trong (sát trục giữa) cho ô tô/tải/buýt,
-// làn ngoài (sát lề phải) cho xe đạp/xe máy. offset luôn về phía bên phải
-// theo chiều chạy (luật giao thông hữu nghị).
-const LANE_INNER = 2.5
-const LANE_OUTER = 4.5
-const CROSS_STREET_X = [-150, -75, 75, 150]
+// Đại lộ 1 chiều 3 làn cố định chuẩn VN (xe đi về phía -Z):
+// LANE_1 = 4.5 (lề phải - xe đạp/xe máy/scooter/ebike)
+// LANE_2 = 0 (làn giữa - ô tô con/mô tô A)
+// LANE_3 = -4.5 (làn trái - xe tải/xe buýt)
+export const LANE_1 = 4.5
+export const LANE_2 = 0
+export const LANE_3 = -4.5
 
-function laneOffset(axis: AiVehicle['axis'], dir: 1 | -1, lane: 'inner' | 'outer') {
-  const side = axis === 'ew' ? dir : -dir
-  return side * (lane === 'inner' ? LANE_INNER : LANE_OUTER)
-}
-
-// Vùng đường đi được: hợp của trục Bắc–Nam, trục Đông–Tây và các đường ngang.
+// Vùng đường đi được: chỉ còn trục Bắc–Nam 3 làn.
 function drivableAt(x: number, z: number) {
-  if (Math.abs(x) <= 6.4 && Math.abs(z) <= 26.6) return true
-  if (Math.abs(z) <= 6.4 && Math.abs(x) <= 190) return true
-  for (const cx of CROSS_STREET_X) {
-    if (Math.abs(x - cx) <= 5.4 && Math.abs(z) <= 26.6) return true
-  }
-  return false
+  return Math.abs(x) <= 6.4 && Math.abs(z) <= 26.6
 }
 
 export interface SignalTiming {
@@ -189,20 +177,19 @@ export function getCurrentCycle(time: number, map: MapConfig = MAPS.urban_inters
 }
 
 function spawnForRole(role: Role): PlayerState {
-  if (role === 'pedestrian') return { x: 6.8, z: 7.6, heading: 0, speed: 0 }
-  const heavy = role === 'truck' || role === 'bus' || role === 'car'
-  return { x: heavy ? LANE_INNER : LANE_OUTER, z: 26, heading: 0, speed: 0 }
+  if (role === 'pedestrian') return { x: LANE_1, z: 7.6, heading: 0, speed: 0 }
+  if (role === 'truck' || role === 'bus') return { x: LANE_3, z: 26, heading: 0, speed: 0 }
+  if (role === 'car' || role === 'motorBig') return { x: LANE_2, z: 26, heading: 0, speed: 0 }
+  return { x: LANE_1, z: 26, heading: 0, speed: 0 }
 }
 
 function aiVehicle(
   id: string,
   type: AiVehicleType,
-  axis: AiVehicle['axis'],
   coord: number,
   offset: number,
-  dir: 1 | -1,
   color: string,
-  extra?: Partial<Pick<AiVehicle, 'stopWindow' | 'curbOffset' | 'laneTimer'>>,
+  extra?: Partial<Pick<AiVehicle, 'stopWindow' | 'curbOffset'>>,
 ): AiVehicle {
   const dims =
     type === 'bus'
@@ -217,18 +204,16 @@ function aiVehicle(
   return {
     id,
     type,
-    axis,
+    axis: 'ns',
     coord,
     offset,
-    dir,
+    dir: 1,
     speed: dims.maxSpeed,
     maxSpeed: dims.maxSpeed,
     length: dims.length,
     width: dims.width,
     color,
     homeOffset: offset,
-    laneTarget: null,
-    laneTimer: extra?.laneTimer ?? 0,
     stopWindow: extra?.stopWindow ?? null,
     curbOffset: extra?.curbOffset ?? null,
     lastHornAt: -10,
@@ -240,41 +225,35 @@ function buildAi(map: MapConfig): AiVehicle[] {
   const list =
     map.id === 'school_zone'
       ? [
-          aiVehicle('car-ew-1', 'car', 'ew', -34, laneOffset('ew', 1, 'inner'), 1, '#38bdf8'),
-          aiVehicle('car-ew-2', 'car', 'ew', -4, laneOffset('ew', -1, 'inner'), -1, '#a855f7'),
-          aiVehicle('bus-ew-1', 'bus', 'ew', 22, laneOffset('ew', -1, 'inner'), -1, '#22c55e', { stopWindow: { start: 5.0, end: 8.4 }, curbOffset: laneOffset('ew', -1, 'outer'), laneTimer: 1.2 }),
-          aiVehicle('car-ns-1', 'car', 'ns', -20, laneOffset('ns', 1, 'inner'), 1, '#ec4899'),
-          aiVehicle('motorbike-ew-1', 'motorbike', 'ew', -26, laneOffset('ew', -1, 'outer'), -1, '#475569', { laneTimer: 2.5 }),
-          aiVehicle('motorbike-ew-2', 'motorbike', 'ew', 30, laneOffset('ew', 1, 'outer'), 1, '#334155', { laneTimer: 5.0 }),
-          aiVehicle('motorbike-ns-1', 'motorbike', 'ns', 20, laneOffset('ns', -1, 'outer'), -1, '#334155', { laneTimer: 4.0 }),
-          aiVehicle('ambulance-ns-1', 'ambulance', 'ns', -44, laneOffset('ns', 1, 'inner'), 1, '#f8fafc'),
+          aiVehicle('car-ns-1', 'car', -18, LANE_2, '#38bdf8'),
+          aiVehicle('car-ns-2', 'car', 12, LANE_2, '#ec4899'),
+          aiVehicle('bus-ns-1', 'bus', 38, LANE_3, '#22c55e'),
+          aiVehicle('motorbike-ns-1', 'motorbike', -8, LANE_1, '#475569'),
+          aiVehicle('motorbike-ns-2', 'motorbike', 18, LANE_1, '#334155'),
+          aiVehicle('ambulance-ns-1', 'ambulance', 46, LANE_2, '#f8fafc'),
         ]
       : map.id === 'mixed_highway'
         ? [
-            aiVehicle('car-ew-1', 'car', 'ew', -34, laneOffset('ew', 1, 'inner'), 1, '#38bdf8'),
-            aiVehicle('car-ew-2', 'car', 'ew', -14, laneOffset('ew', -1, 'inner'), -1, '#a855f7'),
-            aiVehicle('car-ew-3', 'car', 'ew', 8, laneOffset('ew', 1, 'inner'), 1, '#ec4899'),
-            aiVehicle('car-ew-4', 'car', 'ew', 30, laneOffset('ew', -1, 'inner'), -1, '#f97316'),
-            aiVehicle('truck-ew-1', 'truck', 'ew', 18, laneOffset('ew', 1, 'inner'), 1, '#64748b'),
-            aiVehicle('car-ns-1', 'car', 'ns', -20, laneOffset('ns', 1, 'inner'), 1, '#ec4899'),
-            aiVehicle('car-ns-2', 'car', 'ns', -2, laneOffset('ns', -1, 'inner'), -1, '#22c55e'),
-            aiVehicle('car-ns-3', 'car', 'ns', 24, laneOffset('ns', 1, 'inner'), 1, '#a855f7'),
-            aiVehicle('bus-ns-1', 'bus', 'ns', 14, laneOffset('ns', -1, 'inner'), -1, '#0ea5e9'),
-            aiVehicle('motorbike-ew-1', 'motorbike', 'ew', -26, laneOffset('ew', -1, 'outer'), -1, '#475569', { laneTimer: 2.5 }),
-            aiVehicle('motorbike-ns-1', 'motorbike', 'ns', 20, laneOffset('ns', -1, 'outer'), -1, '#334155', { laneTimer: 4.0 }),
-            aiVehicle('ambulance-ew-1', 'ambulance', 'ew', -44, laneOffset('ew', 1, 'inner'), 1, '#f8fafc'),
+            aiVehicle('car-ns-1', 'car', -34, LANE_2, '#38bdf8'),
+            aiVehicle('car-ns-2', 'car', -10, LANE_2, '#a855f7'),
+            aiVehicle('car-ns-3', 'car', 14, LANE_2, '#ec4899'),
+            aiVehicle('truck-ns-1', 'truck', -22, LANE_3, '#64748b'),
+            aiVehicle('bus-ns-1', 'bus', 4, LANE_3, '#0ea5e9'),
+            aiVehicle('truck-ns-2', 'truck', 34, LANE_3, '#f97316'),
+            aiVehicle('motorbike-ns-1', 'motorbike', -16, LANE_1, '#475569'),
+            aiVehicle('motorbike-ns-2', 'motorbike', 16, LANE_1, '#334155'),
+            aiVehicle('ambulance-ns-1', 'ambulance', 48, LANE_2, '#f8fafc'),
           ]
         : [
-            aiVehicle('car-ew-1', 'car', 'ew', -34, laneOffset('ew', 1, 'inner'), 1, '#38bdf8'),
-            aiVehicle('truck-ew-1', 'truck', 'ew', -14, laneOffset('ew', 1, 'inner'), 1, '#f97316'),
-            aiVehicle('car-ew-2', 'car', 'ew', -4, laneOffset('ew', -1, 'inner'), -1, '#a855f7'),
-            aiVehicle('bus-ew-1', 'bus', 'ew', 22, laneOffset('ew', -1, 'inner'), -1, '#22c55e', { stopWindow: { start: 5.0, end: 8.4 }, curbOffset: laneOffset('ew', -1, 'outer'), laneTimer: 1.2 }),
-            aiVehicle('truck-ew-2', 'truck', 'ew', 36, laneOffset('ew', 1, 'inner'), 1, '#64748b'),
-            aiVehicle('car-ns-1', 'car', 'ns', -20, laneOffset('ns', 1, 'inner'), 1, '#ec4899'),
-            aiVehicle('bus-ns-1', 'bus', 'ns', 14, laneOffset('ns', 1, 'inner'), 1, '#0ea5e9'),
-            aiVehicle('motorbike-ew-1', 'motorbike', 'ew', -26, laneOffset('ew', -1, 'outer'), -1, '#475569', { laneTimer: 2.5 }),
-            aiVehicle('motorbike-ns-1', 'motorbike', 'ns', 20, laneOffset('ns', -1, 'outer'), -1, '#334155', { laneTimer: 4.0 }),
-            aiVehicle('ambulance-ns-1', 'ambulance', 'ns', -44, laneOffset('ns', 1, 'inner'), 1, '#f8fafc'),
+            aiVehicle('car-ns-1', 'car', -28, LANE_2, '#38bdf8'),
+            aiVehicle('car-ns-2', 'car', -4, LANE_2, '#a855f7'),
+            aiVehicle('car-ns-3', 'car', 16, LANE_2, '#ec4899'),
+            aiVehicle('truck-ns-1', 'truck', -16, LANE_3, '#f97316'),
+            aiVehicle('bus-ns-1', 'bus', 8, LANE_3, '#22c55e'),
+            aiVehicle('truck-ns-2', 'truck', 38, LANE_3, '#64748b'),
+            aiVehicle('motorbike-ns-1', 'motorbike', -12, LANE_1, '#475569'),
+            aiVehicle('motorbike-ns-2', 'motorbike', 20, LANE_1, '#334155'),
+            aiVehicle('ambulance-ns-1', 'ambulance', 46, LANE_2, '#f8fafc'),
           ]
   for (const vehicle of list) {
     vehicle.maxSpeed *= map.aiSpeedMul
@@ -307,7 +286,6 @@ export function createSimulation(role: Role, mapId: MapId = 'urban_intersection'
     stats: { distanceMeters: 0, maxSpeed: 0, collisions: 0, redLightViolations: 0 },
     lastCollisionAt: -10,
     crossedIntersection: false,
-    crossedIntersectionX: false,
     inBlindSpot: false,
     weather: map.defaultWeather,
     map,
@@ -420,75 +398,37 @@ function updatePlayer(state: SimState, dt: number) {
   state.stats.maxSpeed = Math.max(state.stats.maxSpeed, Math.abs(p.speed))
 }
 
-function inStopWindow(vehicle: AiVehicle, time: number) {
-  return vehicle.stopWindow !== null && time >= vehicle.stopWindow.start && time <= vehicle.stopWindow.end
-}
-
 function updateAi(state: SimState, dt: number) {
   const colors = getLightColors(getCurrentCycle(state.time, state.map), state.map)
   for (const vehicle of state.ai) {
     const priority = vehicle.type === 'ambulance'
-    const color = vehicle.axis === 'ns' ? colors.ns : colors.ew
-    const canProceed = priority || color !== 'red'
-    const stopping = inStopWindow(vehicle, state.time)
+    const canProceed = priority || colors.ns !== 'red'
 
-    const stopLine = Math.sign(vehicle.coord || 1) * 7
-    const distToLine = (stopLine - vehicle.coord) * vehicle.dir
-    const nearDecision = Math.abs(vehicle.coord) < 8 || distToLine < 15
+    const stopLine = 7
+    const distToLine = vehicle.coord - stopLine
+    const nearDecision = vehicle.coord > stopLine && distToLine < 15
     const mustStop = !canProceed && !priority && nearDecision
-    const desiredSpeed = stopping || mustStop ? 0 : vehicle.maxSpeed
+    const desiredSpeed = mustStop ? 0 : vehicle.maxSpeed
     const rate = desiredSpeed > vehicle.speed ? 3.2 : 5.5
     vehicle.speed = moveToward(vehicle.speed, desiredSpeed, rate * dt)
 
-    if (vehicle.curbOffset !== null) {
-      vehicle.offset = moveToward(vehicle.offset, stopping ? vehicle.curbOffset : vehicle.homeOffset, 1.1 * dt)
-    } else if (vehicle.type === 'motorbike') {
-      vehicle.laneTimer -= dt
-      if (vehicle.laneTimer <= 0) {
-        const atHome = Math.abs(vehicle.offset - vehicle.homeOffset) < 0.4
-        const side = Math.sign(vehicle.homeOffset) || 1
-        vehicle.laneTarget = side * (atHome ? LANE_INNER : LANE_OUTER)
-        vehicle.laneTimer = 2 + Math.random() * 2.6
-      }
-      if (vehicle.laneTarget !== null) {
-        const diff = vehicle.laneTarget - vehicle.offset
-        const step = 2.3 * dt
-        if (Math.abs(diff) <= step) {
-          vehicle.offset = vehicle.laneTarget
-          if (vehicle.laneTarget === vehicle.homeOffset) vehicle.laneTarget = null
-        } else {
-          vehicle.offset += Math.sign(diff) * step
-        }
-      }
-    }
+    // Giữ offset cố định theo làn spawn
+    vehicle.offset = vehicle.homeOffset
 
-    let next = vehicle.coord + vehicle.dir * vehicle.speed * dt
-
-    if (!canProceed && !priority) {
-      const approaching = vehicle.coord * vehicle.dir < 0
-      const outsideIntersection = Math.abs(vehicle.coord) > 7
-      if (approaching && outsideIntersection) {
-        const line = Math.sign(vehicle.coord) * 7
-        const wouldPass = vehicle.dir === 1 ? next > line : next < line
-        if (wouldPass) {
-          next = line
-          vehicle.speed = 0
-        }
-      }
+    let next = vehicle.coord - vehicle.speed * dt
+    if (!canProceed && !priority && vehicle.coord > stopLine && next < stopLine) {
+      next = stopLine
+      vehicle.speed = 0
     }
 
     vehicle.coord = next
-    if (vehicle.coord > 60 && vehicle.dir === 1) vehicle.coord = -60
-    if (vehicle.coord < -60 && vehicle.dir === -1) vehicle.coord = 60
+    if (vehicle.coord < -60) vehicle.coord = 60
   }
 }
 
 export function getAiPose(vehicle: AiVehicle): Vec2 & { heading: number } {
   if (vehicle.replayPose) return vehicle.replayPose
-  if (vehicle.axis === 'ew') {
-    return { x: vehicle.coord, z: vehicle.offset, heading: vehicle.dir === 1 ? Math.PI / 2 : -Math.PI / 2 }
-  }
-  return { x: vehicle.offset, z: vehicle.coord, heading: vehicle.dir === 1 ? Math.PI : 0 }
+  return { x: vehicle.offset, z: vehicle.coord, heading: 0 }
 }
 
 function collisionRadius(role: Role, type: AiVehicleType) {
@@ -774,26 +714,17 @@ function checkRedLight(state: SimState, events: SimEvent[]) {
 
   const p = state.player
   const crossedZ = state.prevPlayer.z > 0 !== p.z > 0
-  const crossedX = state.prevPlayer.x > 0 !== p.x > 0
-  if (!crossedZ && !crossedX) {
+  if (!crossedZ) {
     if (Math.abs(p.z) > 10) state.crossedIntersection = false
-    if (Math.abs(p.x) > 10) state.crossedIntersectionX = false
     return
   }
   const colors = getLightColors(getCurrentCycle(state.time, state.map), state.map)
-  if (crossedZ && Math.abs(p.x) < 8.5) {
+  if (Math.abs(p.x) < 8.5) {
     if (colors.ns === 'red' && !state.crossedIntersection) {
       state.stats.redLightViolations += 1
       events.push({ type: 'red-light' })
     }
     state.crossedIntersection = true
-  }
-  if (crossedX && Math.abs(p.z) < 8.5) {
-    if (colors.ew === 'red' && !state.crossedIntersectionX) {
-      state.stats.redLightViolations += 1
-      events.push({ type: 'red-light' })
-    }
-    state.crossedIntersectionX = true
   }
 }
 
