@@ -118,14 +118,14 @@ async function downloadCertificate(stats: RoundStats, profile: PlayerProfile, na
   roundedRect(ctx, 58, 58, canvas.width - 116, canvas.height - 116, 22)
   ctx.stroke()
 
-  drawSeal(ctx, 1078, 110)
+  drawSeal(ctx, 1084, 106)
 
   // header
   ctx.textAlign = 'center'
   ctx.fillStyle = '#facc15'
   starPath(ctx, canvas.width / 2, 108, 5, 30, 12)
   ctx.fill()
-  ctx.font = 'bold 34px system-ui, sans-serif'
+  ctx.font = 'bold 28px system-ui, sans-serif'
   ctx.fillStyle = '#fde68a'
   ctx.fillText('CHỨNG NHẬN HOÀN THÀNH HÀNH TRÌNH AN TOÀN', canvas.width / 2, 174)
   ctx.font = '23px system-ui, sans-serif'
@@ -197,7 +197,7 @@ async function downloadCertificate(stats: RoundStats, profile: PlayerProfile, na
   ctx.textAlign = 'center'
   ctx.fillStyle = 'rgba(226,232,240,0.6)'
   ctx.font = '18px system-ui, sans-serif'
-  ctx.fillText('SafeSim 3D — An toàn là thói quen', canvas.width / 2, 726)
+  ctx.fillText('SafeSim 3D — An toàn là thói quen', canvas.width / 2, 716)
 
   canvas.toBlob((blob) => {
     if (!blob) return
@@ -286,6 +286,8 @@ export function ReportModal({ stats, profile, coach, examPassed, examStreak, onP
   const gradeColor = stats.score >= 85 ? 'text-emerald-300' : stats.score >= 65 ? 'text-sky-300' : stats.score >= 40 ? 'text-amber-300' : 'text-red-300'
   const dryDistance = brakingDistance(stats.maxSpeedKmh, 4)
   const wetDistance = brakingDistance(stats.maxSpeedKmh, 2)
+  const isPedestrian = profile.role === 'pedestrian'
+  const brakingSubject = isPedestrian ? 'người đi bộ' : profile.role === 'bike' ? 'xe đạp' : 'xe'
 
   return (
     <div className="absolute inset-0 z-40 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm">
@@ -329,7 +331,7 @@ export function ReportModal({ stats, profile, coach, examPassed, examStreak, onP
             <Ruler className="h-5 w-5" /> Quãng đường phanh ước tính
           </div>
           <p className="mt-2 text-sm leading-6 text-sky-100/90">
-            Với tốc độ tối đa {Math.round(stats.maxSpeedKmh)} km/h, xe cần khoảng <strong>{dryDistance.toFixed(1)} m</strong> để dừng trên mặt đường khô
+            Với tốc độ tối đa {Math.round(stats.maxSpeedKmh)} km/h, {brakingSubject} cần khoảng <strong>{dryDistance.toFixed(1)} m</strong> để dừng trên mặt đường khô
             (giả sử giảm tốc 4 m/s²) và <strong>{wetDistance.toFixed(1)} m</strong> khi đường ướt (giảm tốc 2 m/s²). Vì vậy, giảm tốc sớm và giữ khoảng cách an toàn là bắt buộc.
           </p>
           <p className="mt-2 text-xs text-sky-200/80">Công thức: d = v² / (2a), trong đó v là vận tốc (m/s), a là gia tốc hãm.</p>
@@ -398,10 +400,18 @@ export function ReportModal({ stats, profile, coach, examPassed, examStreak, onP
                 <div className="flex items-center gap-2 text-xs text-slate-400">
                   <Percent className="h-4 w-4 text-emerald-300" /> Tỷ lệ bật xi-nhan
                 </div>
-                <div className="mt-1 text-2xl font-black text-slate-100">
-                  {stats.telemetry.blinkerPercent !== null ? `${stats.telemetry.blinkerPercent}%` : '—'}
+                <div className={`mt-1 font-black ${isPedestrian ? 'text-xl text-slate-300' : 'text-2xl text-slate-100'}`}>
+                  {isPedestrian
+                    ? 'Không áp dụng'
+                    : stats.telemetry.blinkerPercent !== null
+                      ? `${stats.telemetry.blinkerPercent}%`
+                      : '—'}
                 </div>
-                <div className="mt-1 text-[11px] text-slate-500">lần chuyển hướng có xi-nhan bật trước ≥ 1.5s</div>
+                <div className="mt-1 text-[11px] text-slate-500">
+                  {isPedestrian
+                    ? 'người đi bộ không sử dụng đèn xi-nhan'
+                    : 'lần chuyển hướng có xi-nhan bật trước ≥ 1.5s'}
+                </div>
               </div>
             </div>
             {stats.telemetry.avgBrakeReactionMs !== null && stats.telemetry.avgBrakeReactionMs > 1200 && (

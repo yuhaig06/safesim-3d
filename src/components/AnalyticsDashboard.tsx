@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import {
   Area,
@@ -72,26 +72,47 @@ export function AnalyticsDashboard({ onClose }: AnalyticsDashboardProps) {
   const data = scope === 'mine' ? myData : SYSTEM_DATA
   const hasMyData = myData.totalSessions > 0
 
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        onClose()
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [onClose])
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-3 backdrop-blur-md">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Cổng Dữ Liệu An Toàn Giao Thông Học Đường"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) {
+          onClose()
+        }
+      }}
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-3 backdrop-blur-md"
+    >
       <motion.div
         initial={{ opacity: 0, scale: 0.96, y: 16 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ duration: 0.35, ease: 'easeOut' }}
-        className="relative my-4 w-full max-w-6xl overflow-hidden rounded-[28px] border border-[#EADED9] bg-[#FAF7F5] text-[#2B1219] shadow-2xl"
+        onClick={(event) => event.stopPropagation()}
+        className="relative flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-[28px] border border-[#EADED9] bg-[#FAF7F5] text-[#2B1219] shadow-2xl"
       >
         {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EADFD9] bg-[#F3EAE6] px-5 py-4 md:px-8">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#4A1525] text-white shadow-md">
+        <div className="sticky top-0 z-20 flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[#EADFD9] bg-[#F3EAE6]/95 px-5 py-4 backdrop-blur-sm md:px-8">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#4A1525] text-white shadow-md">
               <LayoutDashboard className="h-5 w-5" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h2 className="text-lg font-extrabold tracking-tight">Cổng Dữ Liệu An Toàn Giao Thông Học Đường</h2>
               <p className="text-[11px] text-[#7D5A63]">SafeSim 3D Analytics Portal — telemetry tổng hợp từ mô phỏng Web 3D</p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <div className="flex rounded-full border border-[#E2D3CD] bg-white p-1 text-xs font-semibold">
               <button
                 type="button"
@@ -118,14 +139,16 @@ export function AnalyticsDashboard({ onClose }: AnalyticsDashboardProps) {
             <button
               type="button"
               onClick={onClose}
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-[#EFE6E2] text-[#4A1525] transition hover:bg-[#E2D3CD]"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#D7C3BC] bg-white text-[#4A1525] shadow-sm transition hover:bg-[#4A1525] hover:text-white"
               aria-label="Đóng dashboard"
+              title="Đóng (Esc)"
             >
-              <X className="h-4 w-4" />
+              <X className="h-5 w-5" />
             </button>
           </div>
         </div>
 
+        <div className="flex-1 overflow-y-auto">
         <div className="space-y-5 px-5 py-5 md:px-8">
           {!hasMyData && scope === 'mine' && (
             <div className="rounded-2xl border border-amber-300/50 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900">
@@ -309,6 +332,7 @@ export function AnalyticsDashboard({ onClose }: AnalyticsDashboardProps) {
 
         <div className="border-t border-[#EADFD9] bg-[#F3EAE6] px-5 py-3 text-center text-[11px] text-[#8E6D76] md:px-8">
           SafeSim 3D Analytics v1.0 — dữ liệu mô phỏng giáo dục, hỗ trợ Sở GTVT & nhà trường trong công tác tuyên truyền an toàn giao thông.
+        </div>
         </div>
       </motion.div>
     </div>
