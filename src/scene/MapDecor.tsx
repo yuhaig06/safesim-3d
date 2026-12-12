@@ -373,7 +373,7 @@ function UrbanDecor() {
       <Sign position={[-7.6, 2.6, 12]} kind="R.412" text="" background="#1d4ed8" color="#ffffff" width={3.2} height={1.6} />
       <Sign position={[7.6, 2.3, -2]} kind="P.127" text="50" background="#dc2626" color="#0f172a" width={1.7} height={1.7} />
       <Sign position={[-7.6, 2.3, -10]} kind="W.224" text="" background="#facc15" color="#0f172a" width={1.8} height={1.8} />
-      <Sign position={[-7.6, 2.3, -18]} rotationY={Math.PI} kind="P.102" text="" background="#dc2626" color="#ffffff" width={1.7} height={1.7} />
+      <Sign position={[-7.6, 2.3, -18]} rotationY={Math.PI * 2} kind="P.102" text="" background="#dc2626" color="#ffffff" width={1.7} height={1.7} />
       <Sign position={[9.2, 2.2, -11.5]} text="TRẠM DỪNG XE BUÝT" background="#0f766e" color="#fef3c7" width={5} height={1.3} fontSize={42} />
     </group>
   )
@@ -419,7 +419,7 @@ function HighwayDecor() {
       <Sign position={[-7.8, 2.7, 10]} kind="R.412" text="" background="#1d4ed8" color="#ffffff" width={3.4} height={1.7} />
       <Sign position={[7.8, 2.5, 2]} kind="P.127" text="60" background="#dc2626" color="#0f172a" width={1.7} height={1.7} />
       <Sign position={[-7.8, 2.5, -10]} kind="W.224" text="" background="#facc15" color="#0f172a" width={1.8} height={1.8} />
-      <Sign position={[-7.8, 2.5, -18]} rotationY={Math.PI} kind="P.102" text="" background="#dc2626" color="#ffffff" width={1.7} height={1.7} />
+      <Sign position={[-7.8, 2.5, -18]} rotationY={Math.PI * 2} kind="P.102" text="" background="#dc2626" color="#ffffff" width={1.7} height={1.7} />
       <Sign position={[7.8, 2.8, -22]} text="CỰ LY AN TOÀN 50m" background="#1e3a8a" color="#bfdbfe" width={6.4} height={1.5} fontSize={44} />
     </group>
   )

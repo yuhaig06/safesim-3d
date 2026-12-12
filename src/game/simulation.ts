@@ -494,15 +494,63 @@ export function getAiPose(vehicle: AiVehicle): Vec2 & { heading: number } {
   return { x: vehicle.offset, z: vehicle.coord, heading: 0 }
 }
 
-function collisionRadius(role: Role, type: AiVehicleType) {
-  const playerRadius =
-    role === 'pedestrian' ? 0.7
-    : role === 'truck' || role === 'bus' ? 3.4
-    : role === 'car' ? 2.6
-    : role === 'motorBig' || role === 'motor125' || role === 'scooter' ? 1.6
-    : 1.9
-  const aiRadius = type === 'bus' ? 4.4 : type === 'truck' || type === 'ambulance' ? 3.4 : type === 'motorbike' ? 1.1 : 2.4
-  return playerRadius + aiRadius
+interface Obb {
+  cx: number
+  cz: number
+  fx: number
+  fz: number
+  rx: number
+  rz: number
+  halfL: number
+  halfW: number
+}
+
+function playerObb(state: SimState): Obb {
+  const p = state.player
+  const foot = playerFootprint(state.role)
+  const h = p.heading
+  return {
+    cx: p.x,
+    cz: p.z,
+    fx: Math.sin(h),
+    fz: -Math.cos(h),
+    rx: Math.cos(h),
+    rz: Math.sin(h),
+    halfL: Math.max(0.05, foot.length / 2 - 0.12),
+    halfW: Math.max(0.05, foot.width / 2 - 0.12),
+  }
+}
+
+function aiObb(pose: { x: number; z: number }, vehicle: AiVehicle): Obb {
+  // Xe AI luôn đi hướng -Z (heading = 0)
+  return {
+    cx: pose.x,
+    cz: pose.z,
+    fx: 0,
+    fz: -1,
+    rx: 1,
+    rz: 0,
+    halfL: Math.max(0.05, vehicle.length / 2 - 0.12),
+    halfW: Math.max(0.05, vehicle.width / 2 - 0.12),
+  }
+}
+
+// SAT trên mặt phẳng XZ: chiếu 2 OBB lên 4 trục (forward/right của mỗi hộp),
+// nếu có trục nào không overlap → không va chạm.
+function obbsOverlap(a: Obb, b: Obb) {
+  const axes: [number, number][] = [
+    [a.fx, a.fz],
+    [a.rx, a.rz],
+    [b.fx, b.fz],
+    [b.rx, b.rz],
+  ]
+  for (const [ax, az] of axes) {
+    const d = (b.cx - a.cx) * ax + (b.cz - a.cz) * az
+    const ra = Math.abs(a.fx * ax + a.fz * az) * a.halfL + Math.abs(a.rx * ax + a.rz * az) * a.halfW
+    const rb = Math.abs(b.fx * ax + b.fz * az) * b.halfL + Math.abs(b.rx * ax + b.rz * az) * b.halfW
+    if (Math.abs(d) > ra + rb - 0.02) return false
+  }
+  return true
 }
 
 function playerFootprint(role: Role) {
@@ -560,11 +608,10 @@ function makeSnapshot(state: SimState): SimSnapshot {
 
 function checkCollisions(state: SimState, events: SimEvent[]) {
   if (state.time - state.lastCollisionAt < 1.4) return
-  const p = state.player
+  const pObb = playerObb(state)
   for (const vehicle of state.ai) {
     const pose = getAiPose(vehicle)
-    const distance = Math.hypot(p.x - pose.x, p.z - pose.z)
-    if (distance < collisionRadius(state.role, vehicle.type) * 0.72) {
+    if (obbsOverlap(pObb, aiObb(pose, vehicle))) {
       state.stats.collisions += 1
       state.lastCollisionAt = state.time
       events.push({

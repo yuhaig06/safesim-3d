@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { ArrowLeft, BarChart3, Bike, Building2, Bus, Car, CheckCircle2, Clock3, Eye, Gauge, GraduationCap, MapPin, Medal, PersonStanding, QrCode, Route, School, ShieldAlert, ShieldCheck, Sparkles, Truck, User, Users, Wrench, Zap, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, BarChart3, Bike, BookOpen, Building2, Bus, Car, CheckCircle2, Clock3, Eye, Gauge, GraduationCap, MapPin, Medal, PersonStanding, QrCode, Route, School, ShieldAlert, Truck, User, Users, Wrench, Zap, type LucideIcon } from 'lucide-react'
 import { MAP_LIST } from '../data/maps'
 import { ageGroups, roleDescriptions, roleLabels, roleMeta, rolesByAge } from '../game/content'
-import type { AgeGroup, GameTier, MapId, PlayerProfile, Role, VehicleUpgrades } from '../game/types'
+import type { AgeGroup, MapId, PlayerProfile, Role, VehicleUpgrades } from '../game/types'
+import { TheoryExamModal } from './TheoryExamModal'
 
 const roleIcons: Record<Role, LucideIcon> = {
   pedestrian: PersonStanding,
@@ -44,7 +45,7 @@ export function AgeGate({ onStart, onShowLeaderboard, onShowAnalytics, onCreateC
   const [role, setRole] = useState<Role | null>(null)
   const [mapId, setMapId] = useState<MapId>('urban_intersection')
   const [examMode, setExamMode] = useState(false)
-  const [tier, setTier] = useState<GameTier>('premium')
+  const [showTheory, setShowTheory] = useState(false)
   const [upgrades, setUpgrades] = useState<VehicleUpgrades>({ abs: true, radar: true, led: true })
   const [roomCode, setRoomCode] = useState(roomCodeFromUrl)
   const [studentName, setStudentName] = useState('')
@@ -79,59 +80,6 @@ export function AgeGate({ onStart, onShowLeaderboard, onShowAnalytics, onCreateC
                 không thay thế đào tạo lái xe hoặc giám sát của người lớn.
               </p>
             </div>
-          </div>
-        </section>
-
-        <section>
-          <div className="mb-3 flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-amber-300" />
-            <h2 className="text-xl font-bold">Chế độ trải nghiệm</h2>
-          </div>
-          <div className="grid gap-3 md:grid-cols-2">
-            <button
-              type="button"
-              onClick={() => setTier('basic')}
-              className={`rounded-3xl border p-5 text-left transition ${
-                tier === 'basic'
-                  ? 'border-sky-300 bg-sky-400/15 shadow-lg shadow-sky-950/40 ring-1 ring-sky-300/50'
-                  : 'border-slate-700 bg-slate-900/70 hover:border-slate-500'
-              }`}
-            >
-              <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-sky-300">
-                  <ShieldCheck className="h-4 w-4" /> Basic
-                </span>
-                <span className="rounded-full bg-slate-800 px-2.5 py-0.5 text-[11px] font-semibold text-slate-300">Phổ cập</span>
-              </div>
-              <h3 className="mt-2 font-bold text-white">Mô phỏng Tiêu chuẩn</h3>
-              <ul className="mt-2 space-y-1 text-xs leading-5 text-slate-400">
-                <li>• Đầy đủ hạng GPLX & khóa độ tuổi</li>
-                <li>• Vùng mù & thời tiết 3 chế độ</li>
-                <li>• Chứng nhận PNG cơ bản</li>
-              </ul>
-            </button>
-            <button
-              type="button"
-              onClick={() => setTier('premium')}
-              className={`relative rounded-3xl border p-5 text-left transition ${
-                tier === 'premium'
-                  ? 'border-amber-300 bg-gradient-to-br from-amber-500/15 via-rose-900/20 to-slate-900 shadow-lg shadow-amber-950/40 ring-1 ring-amber-300/50'
-                  : 'border-slate-700 bg-slate-900/70 hover:border-amber-500/40'
-              }`}
-            >
-              <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-300">
-                  <Sparkles className="h-4 w-4" /> Premium
-                </span>
-                <span className="rounded-full bg-amber-400 px-2.5 py-0.5 text-[11px] font-extrabold text-slate-950">Đề xuất 2026</span>
-              </div>
-              <h3 className="mt-2 font-bold text-white">Thực chiến & AI Coach</h3>
-              <ul className="mt-2 space-y-1 text-xs leading-5 text-slate-300">
-                <li>• Nâng cấp xe: ABS, Radar điểm mù, Đèn LED</li>
-                <li>• Âm thanh cảnh báo 3D &amp; Bản đồ 2.5D</li>
-                <li>• Analytics Dashboard & Phòng lớp QR</li>
-              </ul>
-            </button>
           </div>
         </section>
 
@@ -283,10 +231,10 @@ export function AgeGate({ onStart, onShowLeaderboard, onShowAnalytics, onCreateC
                 })}
               </div>
             </div>
-            {tier === 'premium' && role && role !== 'pedestrian' && (
+            {role && role !== 'pedestrian' && (
               <div className="mt-5 rounded-2xl border border-amber-300/25 bg-amber-400/5 p-4">
                 <div className="mb-3 flex items-center gap-2 text-sm font-bold text-amber-200">
-                  <Wrench className="h-4 w-4" /> Nâng cấp phương tiện (Premium)
+                  <Wrench className="h-4 w-4" /> Nâng cấp phương tiện
                 </div>
                 <div className="grid gap-2 sm:grid-cols-3">
                   {([
@@ -319,7 +267,7 @@ export function AgeGate({ onStart, onShowLeaderboard, onShowAnalytics, onCreateC
               <button
                 type="button"
                 disabled={!canStart}
-                onClick={() => canStart && ageGroup && role && onStart({ ageGroup, role, mapId, exam: examMode || undefined, tier, upgrades: tier === 'premium' ? upgrades : undefined })}
+                onClick={() => canStart && ageGroup && role && onStart({ ageGroup, role, mapId, exam: examMode || undefined, tier: 'premium', upgrades })}
                 className="rounded-2xl bg-emerald-400 px-8 py-3 font-bold text-emerald-950 shadow-lg shadow-emerald-950/40 transition hover:bg-emerald-300 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400"
               >
                 Bắt đầu mô phỏng
@@ -340,28 +288,33 @@ export function AgeGate({ onStart, onShowLeaderboard, onShowAnalytics, onCreateC
                   không lỗi nghiêm trọng để nhận huy hiệu & chứng nhận QR
                 </span>
               </label>
-              {(onShowLeaderboard || onShowAnalytics) && (
-                <div className="mt-1 flex flex-wrap items-center justify-center gap-3">
-                  {onShowLeaderboard && (
-                    <button
-                      type="button"
-                      onClick={onShowLeaderboard}
-                      className="flex items-center gap-2 rounded-2xl border border-amber-300/40 bg-amber-400/10 px-5 py-2.5 text-sm font-bold text-amber-200 transition hover:bg-amber-400/20"
-                    >
-                      <Medal className="h-4 w-4" /> Bảng xếp hạng học đường
-                    </button>
-                  )}
-                  {onShowAnalytics && (
-                    <button
-                      type="button"
-                      onClick={onShowAnalytics}
-                      className="flex items-center gap-2 rounded-2xl border border-rose-300/40 bg-rose-500/10 px-5 py-2.5 text-sm font-bold text-rose-200 transition hover:bg-rose-500/20"
-                    >
-                      <BarChart3 className="h-4 w-4" /> Cổng dữ liệu ATGT
-                    </button>
-                  )}
-                </div>
-              )}
+              <div className="mt-1 flex flex-wrap items-center justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setShowTheory(true)}
+                  className="flex items-center gap-2 rounded-2xl border border-violet-300/40 bg-violet-500/15 px-5 py-2.5 text-sm font-bold text-violet-200 transition hover:bg-violet-500/25"
+                >
+                  <BookOpen className="h-4 w-4" /> Thi Lý Thuyết (25 Câu / Bộ 200 Câu)
+                </button>
+                {onShowLeaderboard && (
+                  <button
+                    type="button"
+                    onClick={onShowLeaderboard}
+                    className="flex items-center gap-2 rounded-2xl border border-amber-300/40 bg-amber-400/10 px-5 py-2.5 text-sm font-bold text-amber-200 transition hover:bg-amber-400/20"
+                  >
+                    <Medal className="h-4 w-4" /> Bảng xếp hạng học đường
+                  </button>
+                )}
+                {onShowAnalytics && (
+                  <button
+                    type="button"
+                    onClick={onShowAnalytics}
+                    className="flex items-center gap-2 rounded-2xl border border-rose-300/40 bg-rose-500/10 px-5 py-2.5 text-sm font-bold text-rose-200 transition hover:bg-rose-500/20"
+                  >
+                    <BarChart3 className="h-4 w-4" /> Cổng dữ liệu ATGT
+                  </button>
+                )}
+              </div>
               {(onCreateClassroom || onJoinClassroom) && (
                 <div className="mt-4 rounded-2xl border border-sky-300/25 bg-sky-400/5 p-4">
                   <div className="flex items-center gap-2 text-sm font-bold text-sky-200">
@@ -461,6 +414,7 @@ export function AgeGate({ onStart, onShowLeaderboard, onShowAnalytics, onCreateC
           </div>
         </section>
       </div>
+      {showTheory && <TheoryExamModal onClose={() => setShowTheory(false)} />}
     </div>
   )
 }
