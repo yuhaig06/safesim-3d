@@ -30,11 +30,15 @@ function clampMap(value: number, size: number) {
 export function MiniMap({ hud, size = 132 }: MiniMapProps) {
   const scale = size / (WORLD_RANGE * 2)
   const center = size / 2
-  const mapX = (x: number) => clampMap(center + x * scale, size)
-  const mapZ = (z: number) => clampMap(center + z * scale, size)
-  const roadLength = WORLD_RANGE * 2
-  const roadWidth = 12 * scale
+  // Bản đồ bám theo người chơi: đại lộ 1 chiều 3 làn trục Bắc–Nam (z âm = hướng đi, hiện lên trên)
+  const mapX = (x: number) => clampMap(center + (x - hud.playerX) * scale, size)
+  const mapZ = (z: number) => clampMap(center + (z - hud.playerZ) * scale, size)
   const headingDeg = (hud.playerHeading * 180) / Math.PI
+
+  const roadLeft = mapX(-6.6)
+  const roadRight = mapX(6.6)
+  const roadW = Math.max(6, roadRight - roadLeft)
+  const roadCx = (roadLeft + roadRight) / 2
 
   return (
     <div
@@ -43,13 +47,31 @@ export function MiniMap({ hud, size = 132 }: MiniMapProps) {
     >
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="block rounded-2xl">
         <rect x={0} y={0} width={size} height={size} rx={14} fill="#14532d" opacity={0.35} />
-        <rect x={mapX(-WORLD_RANGE)} y={mapZ(-6)} width={roadLength} height={roadWidth} fill="#334155" />
-        <rect x={mapX(-6)} y={mapZ(-WORLD_RANGE)} width={roadWidth} height={roadLength} fill="#1e293b" />
-        <rect x={mapX(-6)} y={mapZ(-6)} width={12 * scale} height={12 * scale} fill="#0f172a" />
-        {/* vạch qua đường */}
-        {[-4, 0, 4].map((z) => (
-          <rect key={`cw-${z}`} x={mapX(6.4)} y={mapZ(z) - 1.4} width={3.2 * scale} height={2.8} fill="#f8fafc" opacity={0.75} />
+        {/* vỉa hè hai bên đại lộ */}
+        <rect x={mapX(-8.4)} y={0} width={Math.max(0, roadLeft - mapX(-8.4))} height={size} fill="#cbd5e1" opacity={0.4} />
+        <rect x={roadRight} y={0} width={Math.max(0, mapX(8.4) - roadRight)} height={size} fill="#cbd5e1" opacity={0.4} />
+        {/* mặt đường 1 chiều */}
+        <rect x={roadLeft} y={0} width={roadW} height={size} fill="#334155" />
+        {/* vạch phân làn (tâm làn: -4.5 | 0 | 4.5) + vạch mép */}
+        {[-2.25, 2.25].map((x) => (
+          <rect key={`div-${x}`} x={mapX(x) - 0.7} y={0} width={1.4} height={size} fill="#f8fafc" opacity={0.55} />
         ))}
+        {[-6.35, 6.35].map((x) => (
+          <rect key={`edge-${x}`} x={mapX(x) - 0.5} y={0} width={1} height={size} fill="#f8fafc" opacity={0.3} />
+        ))}
+        {/* mũi tên chỉ chiều đi (-Z, trôi về phía trên theo thế giới) */}
+        {[10, 24, 38].map((d) => (
+          <path
+            key={`chev-${d}`}
+            d="M0 -5 L4.5 3 L0 0.8 L-4.5 3 Z"
+            fill="#7dd3fc"
+            opacity={0.55}
+            transform={`translate(${roadCx} ${mapZ(hud.playerZ - d)})`}
+          />
+        ))}
+        {/* vạch qua đường + vạch dừng */}
+        <rect x={roadLeft} y={mapZ(-8) - 1.6} width={roadW} height={3.2} fill="#f8fafc" opacity={0.7} />
+        <rect x={roadLeft} y={mapZ(7.4) - 0.8} width={roadW} height={1.6} fill="#f8fafc" opacity={0.45} />
         {hud.ai.map((vehicle, index) => {
           const dims = vehicleDims[vehicle.type] ?? vehicleDims.car
           const deg = (vehicle.h * 180) / Math.PI
@@ -78,7 +100,6 @@ export function MiniMap({ hud, size = 132 }: MiniMapProps) {
         <g transform={`translate(${mapX(hud.playerX)} ${mapZ(hud.playerZ)}) rotate(${headingDeg})`}>
           <path d="M0 -9 L6 8 L0 4.5 L-6 8 Z" fill="#22c55e" stroke="#052e16" strokeWidth={1.4} />
         </g>
-        <circle cx={mapX(8)} cy={mapZ(-14)} r={4} fill="#facc15" opacity={0.9} />
       </svg>
     </div>
   )

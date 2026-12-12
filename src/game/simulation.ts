@@ -126,9 +126,9 @@ export const LANE_1 = 4.5
 export const LANE_2 = 0
 export const LANE_3 = -4.5
 
-// Vùng đường đi được: chỉ còn trục Bắc–Nam 3 làn.
+// Vùng đường đi được: chỉ còn trục Bắc–Nam 3 làn (đại lộ dài ~160m).
 function drivableAt(x: number, z: number) {
-  return Math.abs(x) <= 6.4 && Math.abs(z) <= 26.6
+  return Math.abs(x) <= 6.4 && Math.abs(z) <= 80
 }
 
 export interface SignalTiming {
@@ -398,8 +398,32 @@ function updatePlayer(state: SimState, dt: number) {
   state.stats.maxSpeed = Math.max(state.stats.maxSpeed, Math.abs(p.speed))
 }
 
+const LANE_SPACING = 4.5
+
+// Kiểm tra làn đích có bị chặn bởi xe/player trong 26m phía trước hoặc 5m phía sau không.
+function laneBlocked(state: SimState, vehicle: AiVehicle, targetOffset: number) {
+  const p = state.player
+  const playerFoot = playerFootprint(state.role)
+  const check = (ox: number, oz: number, halfW: number, halfL: number) => {
+    const dx = ox - targetOffset
+    if (Math.abs(dx) >= vehicle.width / 2 + halfW + 0.4) return false
+    const gap = vehicle.coord - oz - vehicle.length / 2 - halfL
+    return gap > -5 && gap < 26
+  }
+  if (check(p.x, p.z, Math.max(playerFoot.width / 2, 0.6), Math.max(playerFoot.length / 2, 0.8))) return true
+  for (const other of state.ai) {
+    if (other === vehicle) continue
+    if (check(other.offset, other.coord, other.width / 2, other.length / 2)) return true
+  }
+  return false
+}
+
 function updateAi(state: SimState, dt: number) {
   const colors = getLightColors(getCurrentCycle(state.time, state.map), state.map)
+  const playerFoot = playerFootprint(state.role)
+  const playerHalfW = Math.max(playerFoot.width / 2, 0.6)
+  const playerHalfL = Math.max(playerFoot.length / 2, 0.8)
+
   for (const vehicle of state.ai) {
     const priority = vehicle.type === 'ambulance'
     const canProceed = priority || colors.ns !== 'red'
@@ -407,22 +431,61 @@ function updateAi(state: SimState, dt: number) {
     const stopLine = 7
     const distToLine = vehicle.coord - stopLine
     const nearDecision = vehicle.coord > stopLine && distToLine < 15
-    const mustStop = !canProceed && !priority && nearDecision
-    const desiredSpeed = mustStop ? 0 : vehicle.maxSpeed
+    const mustStopLight = !canProceed && !priority && nearDecision
+
+    // Tìm chướng ngại vật phía trước trong cùng hành lang làn (coord nhỏ = phía trước vì xe đi về -Z)
+    let gapAhead = Infinity
+    let obstacleSpeed = 0
+    const consider = (ox: number, oz: number, halfW: number, halfL: number, ospeed: number) => {
+      const ahead = vehicle.coord - oz
+      if (ahead <= 0) return
+      const lateralClear = vehicle.width / 2 + halfW + 0.5
+      if (Math.abs(ox - vehicle.offset) >= lateralClear) return
+      const gap = ahead - vehicle.length / 2 - halfL
+      if (gap < gapAhead) {
+        gapAhead = gap
+        obstacleSpeed = ospeed
+      }
+    }
+    consider(state.player.x, state.player.z, playerHalfW, playerHalfL, Math.abs(state.player.speed))
+    for (const other of state.ai) {
+      if (other === vehicle) continue
+      consider(other.offset, other.coord, other.width / 2, other.length / 2, other.speed)
+    }
+
+    // ACC: <18m bám tốc độ xe phía trước; <8m phanh dừng hẳn — không bao giờ tự đâm vào đuôi.
+    let desiredSpeed = mustStopLight ? 0 : vehicle.maxSpeed
+    if (gapAhead < 8) {
+      desiredSpeed = 0
+    } else if (gapAhead < 18) {
+      desiredSpeed = Math.min(desiredSpeed, Math.max(0, obstacleSpeed + (gapAhead - 8) * 0.55))
+    }
     const rate = desiredSpeed > vehicle.speed ? 3.2 : 5.5
     vehicle.speed = moveToward(vehicle.speed, desiredSpeed, rate * dt)
 
-    // Giữ offset cố định theo làn spawn
-    vehicle.offset = vehicle.homeOffset
+    // Bị chặn cứng (<7m) và đèn cho phép: lách nhẹ sang làn kế bên nếu trống.
+    let laneGoal = vehicle.homeOffset
+    if (gapAhead < 7 && desiredSpeed === 0 && canProceed && vehicle.type !== 'ambulance') {
+      for (const cand of [vehicle.homeOffset - LANE_SPACING, vehicle.homeOffset + LANE_SPACING]) {
+        if (Math.abs(cand) > 4.6) continue
+        if (!laneBlocked(state, vehicle, cand)) {
+          laneGoal = cand
+          break
+        }
+      }
+    }
+    const laneDiff = laneGoal - vehicle.offset
+    const laneStep = 1.7 * dt
+    vehicle.offset = Math.abs(laneDiff) <= laneStep ? laneGoal : vehicle.offset + Math.sign(laneDiff) * laneStep
 
     let next = vehicle.coord - vehicle.speed * dt
-    if (!canProceed && !priority && vehicle.coord > stopLine && next < stopLine) {
+    if (mustStopLight && vehicle.coord > stopLine && next < stopLine) {
       next = stopLine
       vehicle.speed = 0
     }
 
     vehicle.coord = next
-    if (vehicle.coord < -60) vehicle.coord = 60
+    if (vehicle.coord < -78) vehicle.coord = 78
   }
 }
 
@@ -742,11 +805,12 @@ function checkTriggersAndFinish(state: SimState, events: SimEvent[]) {
     }
   }
 
-  // Kéo dài chặng: kết thúc khi quãng đường >= 500m HOẶC thời gian >= 90 giây
+  // Kéo dài chặng: kết thúc khi quãng đường >= 500m HOẶC thời gian >= 90 giây.
+  // Xe cơ giới không còn kết thúc theo tọa độ — người chơi tự do chạy hết đại lộ và quay đầu.
   const finished =
     state.role === 'pedestrian'
       ? (p.z <= -7.2 && Math.abs(p.x - 8) < 4.5) || state.stats.distanceMeters >= 500 || state.time >= 90
-      : p.z <= -25.2 || state.stats.distanceMeters >= 500 || state.time >= 90
+      : state.stats.distanceMeters >= 500 || state.time >= 90
   if (finished && !state.finishLatched) {
     state.finishLatched = true
     state.finished = true
